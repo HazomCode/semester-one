@@ -194,9 +194,48 @@ function lab(id){
  let a=[2,5,8],v=0,seq=9,j=0;
  const draw=()=>{
  let title,t='',buttons=[],i=id[0];
+ if(id==='3_8'||id==='3_7'||id==='3_6'){
+  title='جرّب تمثيل العدد على ٨ بتات';
+  let n=v||0;let binary=n.toString(2).padStart(8,'0');
+  t=cells(binary.split(''),x=>x==='1')+'<output dir="ltr">Decimal '+n+' · Octal '+n.toString(8)+' · Hex '+n.toString(16).toUpperCase()+'</output>';
+  t+='<p>بمتمم الاتنين نفس البتات قيمتها <bdi>'+(n>=128?n-256:n)+'</bdi></p><pre>Gray   '+(n^(n>>1)).toString(2).padStart(8,'0')+'\nBCD    '+String(n).split('').map(c=>(+c).toString(2).padStart(4,'0')).join(' ')+'</pre><input type="range" min="0" max="255" value="'+n+'" aria-label="العدد العشري">';
+  buttons=[['−1',()=>v=(v+255)%256],['153',()=>v=153],['+1',()=>v=(v+1)%256]]
+ }else if(id==='3_3'||id==='3_0'||id==='3_4'){
+  title='خريطة كارنوف · اضغط على الخلايا';
+  let order=[0,1,3,2,4,5,7,6];if(!j){v=245;j=1}
+  let table='<div class="kmap" dir="ltr"><b>A / BC</b><b>00</b><b>01</b><b>11</b><b>10</b>';
+  order.forEach((n,k)=>{if(k%4===0)table+='<b>'+Math.floor(k/4)+'</b>';table+='<button class="'+(v>>n&1?'primary':'')+'" aria-label="m'+n+'">'+(v>>n&1)+'</button>';buttons.push(['',()=>v^=1<<n])});
+  let f=[0,1,2,3,4,5,6,7];el.innerHTML='<h3>'+title+'</h3><p>ترتيب الأعمدة Gray. أول عمود وآخر عمود متجاورين، لأن بت واحد بس بيتغيّر.</p>'+table+'</div><pre>F = Σm('+f.filter(x=>v>>x&1).join(',')+')\nF = ΠM('+f.filter(x=>!(v>>x&1)).join(',')+')</pre>'+(v===245?'<p>جمّع الصف اللي تحته A=1، وبعده العمودين الخارجيين مع بعض. الناتج <bdi>F = A + C′</bdi>.</p>':'')+'<button class="spaced">رجّع المثال</button>';
+  el.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{if(k===8)v=245;else buttons[k][1]();draw()});return
+ }else if(id==='3_2'){
+  title='جرّب الجامع الكامل';let x=v>>2,y=(v>>1)&1,z=v&1;
+  t='<output dir="ltr">A = '+x+'　 B = '+y+'　 Cin = '+z+'</output>'+cells(['Sum = '+((x+y+z)%2),'Cout = '+(x+y+z>>1)])+'<p>المجموع بت الآحاد، والحمل بيتفعّل لو اتنين على الأقل من المدخلات قيمتهم ١.</p>';
+  buttons=[['A',()=>v^=4],['B',()=>v^=2],['Cin',()=>v^=1]]
+ }else if(id==='2_0'){
+  title='اختار حجم مفتاح AES';let rounds=[10,12,14][j];t='<p>حجم الكتلة ١٢٨ بت. عدد الجولات '+rounds+'</p><pre>AddRoundKey × '+(rounds+1)+'\nMixColumns  × '+(rounds-1)+'\nWords       = '+(4*(rounds+1))+'</pre>';buttons=[128,192,256].map((x,k)=>['AES-'+x,()=>j=k])
+ }else if(id==='2_3'){
+  title='قيصر · حرّك الإزاحة';t='<output dir="ltr">ZOO → '+[25,14,14].map(n=>String.fromCharCode(65+(n+v)%26)).join('')+'</output><p>الإزاحة الحالية '+v+'</p><input type="range" min="0" max="25" value="'+v+'" aria-label="الإزاحة">';buttons=[['−1',()=>v=(v+25)%26],['+1',()=>v=(v+1)%26]]
+ }else if(id==='2_4'||(i==='4'&&id!=='4_2')||(i==='1'&&!['1_2','1_9'].includes(id))){
+ const situations={
+ '1_12':['طالبين بيحاولوا يحجزوا آخر مكان في سكشن.','Concurrency Control','Backup','Catalog','التحكم في التزامن بينظّم العمليات المتداخلة. الاسترجاع بعد عطل ووصف الجداول مش هيحلّوا السباق.'],
+ '1_11':['مين مسؤول عن منح الصلاحيات ومتابعة تشغيل القاعدة؟','DBA','End User','Designer','المصمم بيحدّد البنية، والمستخدم بينفّذ شغله، وإدارة الوصول والتشغيل مسؤولية مدير القاعدة.'],
+ '1_8':['الفهرس اتغير والتطبيق والجداول زي ما هما. ده مثال لإيه؟','Physical','Logical','External View','التغيير عند مستوى التخزين. لو عدّلنا المخطط المفاهيمي وحافظنا على الواجهات يبقى منطقي.'],
+ '1_3':['المستخدم بيكلم API والخادم الوسيط بيتصل بالقاعدة. كام طبقة منطقية؟','3','2','1','الواجهة ومنطق التطبيق وإدارة البيانات تلات أدوار منفصلة.'],
+ '1_10':['الطالب بيسجل في مقررات كتير، والمقرر بيقبَل أكتر من طالب. نوع العلاقة؟','M:N','1:N','1:1','من الطرفين الحد الأقصى أكتر من واحد. الدرجة تخص واقعة التسجيل.'],
+ '1_1':['المفتاح المركّب الوحيد رقم الطالب ورقم المادة. اسم الطالب غير مفتاح وبيعتمد على رقمه بس. أول صورة بعد 1NF بتفشل؟','2NF','3NF','BCNF','الاسم معتمد على جزء من المفتاح. افصل بيانات الطالب عن تسجيل المقرر.'],
+ '2_4':['الموقع شغّال والدرجات صحيحة، لكن كل طالب يقدر يشوف درجات زملائه.','Confidentiality','Integrity','Availability','الضرر في مين شاف البيانات، وبالتالي السرية.'],
+ '4_5':['أكبر تحدّي في المشروع مخاطر تقنية جديدة وعايز تقيّمها في كل دورة.','Spiral','Waterfall','Code and Fix','النموذج الحلزوني بيحط تحليل المخاطر في كل دورة.'],
+ '4_3':['فريق بيشتغل في دورات قصيرة ثابتة، له Product Owner وبيعمل Sprint Review.','Scrum','Waterfall','Code and Fix','الأدوار وأحداث مراجعة الزيادة في نهاية الدورة من سمات Scrum.'],
+ '4_4':['عمود المراجعة فيه ٣ مهام وحد الشغل الجاري ٣. تعمل إيه؟','ساعد في إنهاء مراجعة','ضيف مهمة رابعة','ابدأ شغل أكتر','إنهاء مهمة بيفتح سعة من غير ما تتجاوز حد WIP أو تزود التكدّس.'],
+ '4_0':['المطلوب نقل البرنامج من نظام تشغيل لآخر بأقل تغييرات.','Portability','Integrity','Reliability','قابلية النقل بتقيس سهولة التكيّف مع بيئة تشغيل مختلفة.'],
+ '4_1':['التسجيل مسموح من ١٢ إلى ١٨ ساعة شاملة. اختار أحسن اختبار للحدود.','11,12,13,17,18,19','14,15,16','12,18','جرّب عند كل حد وتحته وفوقه مباشرة عشان تكتشف خطأ المقارنة.']
+ };
+ let [question,right,b,c,why]=situations[id];if(!j){a=shuf([right,b,c]);j=1}
+ title='قرارك في الموقف ده؟';t='<p>'+question+'</p><output>'+(v?(v===right?'صح ✓ ':'جرّب تاني. ')+why:'')+'</output>';buttons=a.map(x=>[x,()=>v=x])
+ }else
  if(i==='0'){
   let lifo=id==='0_0',tree=id==='0_1',front=id==='0_3';title=tree?'ترتيب زيارة شجرة البحث':lifo?'جرّب الـStack':front?'الإضافة في مقدمة القائمة':id==='0_2'?'جرّب الـQueue':'تحريك المؤشر في مصفوفة';
-  if(tree){let orders=[[5,2,8],[2,5,8],[2,8,5]];t='<div dir="ltr">'+cells([5])+'<div style="text-align:center">↙　　 ↘</div>'+cells([2,8])+'</div><output>'+orders[j].join(' ← ')+'</output>';buttons=['Preorder','Inorder','Postorder'].map((x,k)=>[x,()=>j=k])}
+  if(tree){let orders=[[5,2,8],[2,5,8],[2,8,5]];t='<div dir="ltr">'+cells([5])+'<div style="text-align:center">↙　　 ↘</div>'+cells([2,8])+'</div><output>'+'<bdi dir="ltr">'+orders[j].join(' → ')+'</bdi>'+'</output>';buttons=['Preorder','Inorder','Postorder'].map((x,k)=>[x,()=>j=k])}
   else if(id==='0_4'){t=cells(a,(x,k)=>k===j)+'<output dir="ltr">p = arr + '+j+' &nbsp; → &nbsp; *p = '+a[j]+'</output>';buttons=[['السابق',()=>j=Math.max(0,j-1)],['التالي',()=>j=Math.min(2,j+1)],['(*p)++',()=>a[j]++]]}
   else{t=cells(a,(x,k)=>k===(lifo?a.length-1:0))+'<output>'+(v?'خرج '+v+' · ':'')+(a.length?'العنصر الملوّن هيخرج الأول':'فاضي دلوقتي')+'</output>';buttons=[[lifo?'Push':front?'Add head':'Enqueue',()=>{if(a.length>=8)return toast('السعة التجريبية ٨ عناصر');front?a.unshift(seq++):a.push(seq++);v=0}],[lifo?'Pop':front?'Delete head':'Dequeue',()=>{if(!a.length)return toast('مفيش عناصر');v=lifo?a.pop():a.shift()}]]}
  }else if(i==='3'){
