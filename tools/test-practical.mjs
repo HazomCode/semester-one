@@ -259,5 +259,14 @@ expect(/Foreign Key/.test(P.friendlyError('FOREIGN KEY constraint failed').hint)
   db.close();
 }
 
+{
+  // Discoverable empty state: ghost Attributes preview before any table
+  const empty = P.vizHTML({ tables: {} }, null, []);
+  expect(empty.includes('ghostCard') && empty.includes('Attributes') && empty.includes('العمود') && empty.includes('CREATE TABLE'),
+    'discover: empty viz shows ghost Attributes preview');
+  expect(P.ghostSchemaHTML().includes('الصفحة هتنزل لها لوحدها'),
+    'discover: ghost explains auto-scroll after Run');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (failures.length) { console.log(failures.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }

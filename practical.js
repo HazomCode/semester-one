@@ -1379,11 +1379,28 @@ function schemaHTML(t) {
         tableCons.map(con => '<span dir="ltr">' + escP(constraintText(con)) + '</span>').join(' · ') + '</p>'
       : '') + '</div>';
 }
+function ghostSchemaHTML() {
+  // Discoverable empty state: preview the Attributes table that will appear,
+  // so students know this panel exists before their first CREATE TABLE.
+  const ghostRow = '<tr aria-hidden="true"><td><span class="ghostBar" style="width:62%"></span></td>' +
+    '<td><span class="ghostBar" style="width:48%"></span></td>' +
+    '<td><span class="ghostBar" style="width:78%"></span></td></tr>';
+  return '<div class="dbCard ghostCard"><div class="dbCardHead">' +
+    '<span class="dbTableName ghostName" dir="ltr">YourTable</span>' +
+    '<span class="muted" dir="rtl" lang="ar">لسه مفيش جداول</span></div>' +
+    '<div class="schemaBox ghostSchema"><div class="schemaTitle" dir="rtl" lang="ar">شكل الجدول — <bdi dir="ltr">Attributes</bdi></div>' +
+    '<div class="schemaWrap"><table class="schemaTable" dir="rtl" lang="ar">' +
+    '<thead><tr><th>العمود</th><th>النوع</th><th>القيود <span dir="ltr">Attributes</span></th></tr></thead>' +
+    '<tbody>' + ghostRow + ghostRow + ghostRow + '</tbody></table></div>' +
+    '<p class="ghostHint" dir="rtl" lang="ar">اعمل <span dir="ltr">CREATE TABLE</span> ودوس «شغّل»، ' +
+    'وهتلاقي الجدول وصفاته (النوع والقيود والـ<bdi dir="ltr">Attributes</bdi>) ظهرت هنا على طول، والصفحة هتنزل لها لوحدها.</p>' +
+    '</div></div>';
+}
 function vizHTML(snap, diff, summary) {
   const names = Object.keys(snap.tables);
   let cards = '';
   if (!names.length && !(diff && diff.dropped.length))
-    cards = '<p class="muted" dir="rtl" lang="ar">مفيش جداول لسه — اعمل <span dir="ltr">CREATE TABLE</span> وشغّله وهتلاقي الجدول ظهر هنا.</p>';
+    cards = ghostSchemaHTML();
   for (const name of names) {
     const t = snap.tables[name];
     const td = diff && diff.tables[name];
@@ -1448,7 +1465,7 @@ function markEditorError(scope, ta, run, code) {
     const lh = parseFloat(getComputedStyle(ta).lineHeight) || 24;
     ta.scrollTop = Math.max(0, (err.line - 3) * lh);
     if (gutter) gutter.scrollTop = ta.scrollTop;
-    ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    ta.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } catch (e) { /* selection is best-effort */ }
 }
 
@@ -1539,14 +1556,15 @@ function renderProblem(main, problem, helpers, opts) {
     '<button class="btn" data-check dir="rtl" lang="ar">' + (opts.exam ? 'سلّم واتحقق' : '✓ تحقق من الحل') + '</button>' +
     '<button class="btn" data-reset-db dir="rtl" lang="ar">إعادة تعيين الجداول</button>' +
     '<button class="btn" data-reset dir="rtl" lang="ar">ابدأ من الأول</button>' +
+    '<button class="btn soft jumpViz" data-jump-viz dir="rtl" lang="ar">شوف شكل الجداول والـAttributes ↓</button>' +
     (next && !opts.exam ? '<a class="btn soft" href="#practical/' + next.id + '" dir="rtl" lang="ar">المسألة اللي بعدها ‹</a>' : '') +
     '</div>' +
     '<p class="sessionNote" dir="rtl" lang="ar">الداتابيز بتفضل عايشة بين كل تشغيلة والتانية: اعمل INSERT وشغّل تاني هتلاقي بياناتك لسه موجودة، حتى لو قفلت الصفحة وفتحتها. «تحقق» بس هو اللي بيجرّب على نسخة نضيفة عشان التصحيح يبقى عادل، و«إعادة تعيين الجداول» بترجع كل حاجة لبداية المسألة.</p>' +
     '<div data-output aria-live="polite"></div>' +
-    '<section class="dbViz" aria-label="شكل الداتابيز دلوقتي"><div class="dbVizHead">' +
-    '<div class="grow"><h3 dir="rtl" lang="ar">شكل الداتابيز دلوقتي</h3>' +
-    '<p class="muted" dir="rtl" lang="ar">كل جدول هتعمله وكل صف هتدخّله هيبان هنا، والجديد بيتلوّن أخضر والمعدّل أصفر والمحذوف بيبان مشطوب.</p></div></div>' +
-    '<div data-viz><p class="muted" dir="rtl" lang="ar">بنجهّز الداتابيز…</p></div></section>' +
+    '<section class="dbViz" id="db-viz" aria-label="شكل الداتابيز والجداول Attributes"><div class="dbVizHead">' +
+    '<div class="grow"><h3 dir="rtl" lang="ar">شكل الداتابيز والجداول — <bdi dir="ltr">Attributes</bdi></h3>' +
+    '<p class="muted" dir="rtl" lang="ar">كل جدول هتعمله وكل صف هتدخّله هيبان هنا بصفاته كاملة، والجديد بيتلوّن أخضر والمعدّل أصفر والمحذوف بيبان مشطوب. بعد ما تدوس «شغّل» الصفحة هتنزل هنا لوحدها.</p></div></div>' +
+    '<div data-viz>' + vizHTML({ tables: {} }, null, []) + '</div></section>' +
     '<details class="hintBox"><summary dir="rtl" lang="ar">تلميح</summary><p dir="rtl" lang="ar">' + escP(problem.hint) + '</p></details>' +
     '<div class="solutionBox"><button class="btn" data-solution dir="rtl" lang="ar">شوف الحل النموذجي</button>' +
     '<div data-solution-body hidden><pre dir="ltr"><code>' + escP(problem.solution) + '</code></pre>' +
@@ -1585,6 +1603,32 @@ function renderProblem(main, problem, helpers, opts) {
     if (vizBox) vizBox.innerHTML = vizHTML(snap, diff, summary);
     if (umaruCap && caption) umaruCap.textContent = caption;
   }
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function scrollToViz() {
+    // حازم asked: after Run the page goes down to the tables by itself.
+    // Land on the changed/new table card (its Attributes are right there),
+    // otherwise on the panel itself. Never called on error.
+    const panel = main.querySelector('.dbViz');
+    if (!panel) return;
+    let changed = null;
+    try { changed = panel.querySelector('.dbCard.tableNew, .dbCard:has(.rowNew), .dbCard:has(.rowUpdated), .dbCard:has(.rowDeleted)'); } catch (e) {}
+    const target = changed || panel;
+    target.classList.remove('vizFlash');
+    void target.offsetWidth;
+    target.classList.add('vizFlash');
+    setTimeout(() => target.classList.remove('vizFlash'), 1800);
+    const top = target.getBoundingClientRect().top + window.scrollY - 96;
+    window.scrollTo({ top: Math.max(0, top), behavior: reducedMotion() ? 'auto' : 'smooth' });
+    // Some browsers/headless shells drop smooth scrolls; if we are still far
+    // from the panel shortly after, land there instantly instead of not at all.
+    setTimeout(() => {
+      const now = target.getBoundingClientRect().top;
+      if (now > window.innerHeight || now < 0)
+        window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - 96), behavior: 'auto' });
+    }, 750);
+  }
+  const jumpBtn = main.querySelector('[data-jump-viz]');
+  if (jumpBtn) jumpBtn.onclick = () => scrollToViz();
   ensureSession().then(db => showViz(snapshotDb(db), null, [],
     loadSessionBytes(problem.id) ? 'رجعتلك الداتابيز زي ما سيبتها بالظبط. كمّل من هنا!' : undefined))
     .catch(() => { if (vizBox) vizBox.innerHTML = ENGINE_FAIL; });
@@ -1646,6 +1690,7 @@ function renderProblem(main, problem, helpers, opts) {
       showViz(after, diff, summary, caption);
       if (result.tranDepth === 0) saveSessionBytes(problem.id, db);
       if (result.hasError) markEditorError(main, ta, result, code);
+      else requestAnimationFrame(() => scrollToViz());
     } catch (e) {
       out.innerHTML = ENGINE_FAIL;
     }
@@ -1737,7 +1782,7 @@ function render(main, sub, helpers) {
   return renderList(main, helpers);
 }
 
-const api = { render, PROBLEMS, GROUPS, translate, splitStatements, splitStatementsWithLines, runScript, checkProblem, friendlyError, tableMeta, snapshotDb, diffSnapshots, summarizeRun, FREE_SEED, applySchemaStatement, buildSchemaRegistry, parseCreateTable, schemaHTML };
+const api = { render, PROBLEMS, GROUPS, translate, splitStatements, splitStatementsWithLines, runScript, checkProblem, friendlyError, tableMeta, snapshotDb, diffSnapshots, summarizeRun, FREE_SEED, applySchemaStatement, buildSchemaRegistry, parseCreateTable, schemaHTML, vizHTML, ghostSchemaHTML };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Practical = api;
 })(typeof window !== 'undefined' ? window : globalThis);
