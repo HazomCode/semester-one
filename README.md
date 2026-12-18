@@ -10,6 +10,7 @@ open `index.html` or serve the folder; progress is saved in the browser.
 - `index.html` — shell; asset URLs carry `?v=` cache-busting hashes.
 - `data.js` / `english.js` — Arabic / English lessons, question banks, sources.
 - `slides.js` — slide-by-slide explanations and labs/problems resources (below).
+- `visuals.js` — data-driven diagrams/interactives (below), no libraries.
 - `app.js` — hash routing (`#subject/N`, `#lesson/ID`, `#slides/ID/N`,
   `#resource/ID`, `#quiz`, `#cards`), rendering, quizzes, flashcards.
 - `style.css` — design system (light/dark, RTL Arabic blocks).
@@ -25,6 +26,20 @@ The coverage counter shown in the UI is `slides.length / total`, so it is
 honest by construction — a lesson only claims the slides actually written.
 
 Pilot: Data Structures Lecture 1 (`0_4`, Classes, Pointers & ADTs) — 92/92 slides.
+
+## Visualization layer
+
+Slides that need visualizing carry a `visual` spec in `slides.js`, rendered by
+`visuals.js` as original diagrams/interactives in the site's design language
+(light/dark, mobile-safe, accessible labels, works offline): memory diagrams
+(stack/heap cells with pointer arrows, tap to highlight), step-through code
+traces (current line + memory/array state per step), class/object diagrams
+(public/private compartments, allowed/blocked access), two-panel comparisons,
+flow/concept maps, array grids with pointer markers, code anatomy, tables and
+bars. Only slides where a visual teaches the point get one — title/agenda/
+recap and definition-only slides stay text-only. In the pilot, 66 of 92 slides
+have a visual (16 of them step-through interactives); a few lab/midterm
+problems carry one too. Future per-course PRs reuse the same spec types.
 
 ## Labs & problems
 

@@ -130,8 +130,9 @@ function resourcePage(r){
  const i=r.course;
  return '<div class="quiz">'+crumb(A('subject/'+i,subjects[i][0],''),'Labs & problems')+
  `<div class="titlebox"><div class="line"><h1>${esc(r.title)}</h1>${tag(esc(r.kind))}</div>${meta(r.pages?r.pages+' source pages':'',r.problems?.length?r.problems.length+' problems':'','Explanations are study explanations, not official solutions')}</div>`+
+ (r.visual&&typeof vizHTML!=='undefined'?vizHTML(r.visual,'res-'+r.id):'')+
  wrap(pairText(r.summary,r.summaryAr||r.summary)+(r.objectives?.length?'<h3>Objectives</h3>'+items(r.objectives):''))+
- (r.problems||[]).map((q,j)=>wrap('<div class="eyebrow">Problem '+(j+1)+'</div><div class="question" dir="auto">'+esc(q.q).replaceAll('\n','<br>')+'</div>'+(q.hint?'<details><summary>Hint · تلميح</summary><p dir="rtl" lang="ar">'+tx(q.hint)+'</p></details>':'')+(q.explain?'<details><summary>Explanation · الشرح</summary><p dir="rtl" lang="ar">'+tx(q.explain)+'</p></details>':''),'block')).join('')+
+ (r.problems||[]).map((q,j)=>wrap('<div class="eyebrow">Problem '+(j+1)+'</div><div class="question" dir="auto">'+esc(q.q).replaceAll('\n','<br>')+'</div>'+(q.visual&&typeof vizHTML!=='undefined'?vizHTML(q.visual,'prob-'+r.id+'-'+j):'')+(q.hint?'<details><summary>Hint · تلميح</summary><p dir="rtl" lang="ar">'+tx(q.hint)+'</p></details>':'')+(q.explain?'<details><summary>Explanation · الشرح</summary><p dir="rtl" lang="ar">'+tx(q.explain)+'</p></details>':''),'block')).join('')+
  '<div class="pair spaced">'+A('subject/'+i,'Back to course')+'</div></div>'
 }
 function slidesPage(l){
@@ -147,6 +148,7 @@ function slidesPage(l){
  <article><div class="readerbar">${B("document.getElementById('outline').showModal()",I('list'),'outlineBtn','Slide contents')}<span class="muted">Slide-by-slide · ${c.done}/${c.total}</span><div class="fontbar">${B('textSize(-1)','A−','','Smaller text')+B('textSize(1)','A+','','Larger text')}</div></div>
  ${d.slides.map(sl=>`<section id="s${sl.n-1}"><div class="line"><div class="eyebrow">Slide ${sl.n} / ${d.total} &nbsp;·&nbsp; ${esc(sl.title)}</div>${pdf(l.id,sl.n)}</div>
  <p class="slideGoal" lang="en"><b>Goal:</b> ${esc(sl.goal)}</p>
+ ${sl.visual&&typeof vizHTML!=='undefined'?vizHTML(sl.visual,'s'+sl.n):''}
  <div dir="rtl" lang="ar" class="arText"><p>${tx(sl.explain)}</p></div>
  ${sl.example?(/\n|;|\{|#include/.test(sl.example)?'<pre><code>'+esc(sl.example)+'</code></pre>':'<p dir="auto" class="exampleText"><b>Example:</b> '+tx(sl.example)+'</p>'):''}
  ${sl.mistake?'<div class="warn slideWarn"><h3>Common mistake · <span dir="rtl" lang="ar">غلطة شائعة</span></h3><p dir="rtl" lang="ar">'+tx(sl.mistake)+'</p></div>':''}
@@ -487,7 +489,8 @@ function render(){
  else if(route==='quiz'){
  mode=t==='exam'?'exam':'practice';source=['wrong','1_6','1_7'].includes(t)?t:'all';count=byId[k]?'all':'10';refreshQ();
  if(sessionStorage.getItem('sharhQuizEN'))main.insertAdjacentHTML('afterbegin',wrap('<div class="line">Unfinished session'+B('resumeQuiz()','Resume','primary')+B("sessionStorage.removeItem(\'sharhQuizEN\');refreshQ()",'Dismiss')+'</div>','spaced'))
- }else main.innerHTML=home()
+ }else main.innerHTML=home();
+ if(typeof vizInit!=='undefined')vizInit()
 }
 function resumeQuiz(){run=JSON.parse(sessionStorage.getItem('sharhQuizEN'));({sub,mode,source}=run);showQ()}
 window.onhashchange=render;render()

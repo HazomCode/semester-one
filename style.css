@@ -239,3 +239,133 @@ html:has(.reading){overflow-anchor:none}
 .checkQ{margin-top:10px}
 .checkQ details{border-top:0;padding:8px 0}
 @media(max-width:690px){.coverageBanner{flex-wrap:wrap;padding:15px}.coverageBanner .btn{width:100%}.coverage{flex-wrap:wrap}.coverage .track{flex-basis:100%;max-width:none}}
+
+/* Visualization layer (visuals.js) */
+.viz{margin:22px 0 6px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:var(--shadow);font-size:15px;line-height:1.55}
+.vizHead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:15px}
+.vizTitle{font-weight:700;color:var(--a);font-size:13px;letter-spacing:.07em;text-transform:uppercase}
+.vizCaption{color:var(--sub);font-family:Arab,Arial;font-size:15px}
+.vizDetail{min-height:1.6em;margin-top:13px;color:var(--copy);font-family:Arab,Arial}
+.vizNote{margin-top:12px;color:var(--sub)}
+.vizVerdict{margin-top:14px;padding:11px 15px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:700;text-align:center}
+.vizPick{font-weight:400;text-align:left}
+.vizPick.lit{border-color:var(--a);background:var(--soft);box-shadow:inset 0 0 0 1px var(--a)}
+/* concept map */
+.vizCenter{margin:0 auto 16px;width:max-content;max-width:100%;padding:11px 22px;border-radius:999px;background:var(--a);color:var(--panel);font-weight:700;text-align:center}
+.dark .vizCenter{color:#112820}
+.vizNodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.vizNode{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 14px;border-radius:12px}
+.vizNode b{color:var(--ink)}
+.vizNode span{color:var(--sub);font-size:13.5px}
+/* flow */
+.vizFlow{display:flex;flex-wrap:wrap;align-items:stretch;gap:7px}
+.vizFlowStep{flex:1 1 104px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 12px;border-radius:12px}
+.vizFlowStep i{font-style:normal;font-weight:700;font-size:11px;width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--a);display:grid;place-items:center;margin-bottom:4px}
+.vizFlowStep.lit i{background:var(--a);color:var(--panel)}
+.dark .vizFlowStep.lit i{color:#112820}
+.vizFlowStep span{color:var(--sub);font-size:13px}
+.vizFlowArrow{align-self:center;color:var(--a);font-weight:700}
+/* compare */
+.vizCompare{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.vizVs{align-self:center;font-weight:700;color:var(--sub);font-size:13px}
+.vizPanel{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:15px;border-radius:13px;height:100%}
+.vizPanelTitle{color:var(--ink);font-size:16px}
+.vizPanelItem{color:var(--copy);font-size:14px;padding-inline-start:14px;position:relative;text-align:start}
+.vizPanelItem:before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--a)}
+.vizPanelCode{display:block;margin-top:auto;padding:9px 11px;border-radius:8px;background:#182c2d;color:#eef9f6;font:13px/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.dark .vizPanelCode{background:#0b1516}
+/* table */
+.vizTableWrap{overflow-x:auto}
+.vizTable{width:100%;border-collapse:collapse;font-size:14.5px}
+.vizTable th,.vizTable td{padding:10px 12px;border:1px solid var(--line);text-align:start;vertical-align:top}
+.vizTable th{background:var(--soft);color:var(--ink)}
+.vizTable td:first-child{font-weight:700;color:var(--a);white-space:nowrap}
+/* bars */
+.vizBars{display:flex;flex-direction:column;gap:8px}
+.vizBar{display:grid;grid-template-columns:minmax(96px,34%) 1fr auto;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;width:100%}
+.vizBarLabel{color:var(--copy);font-size:14px;text-align:start}
+.vizBarTrack{height:15px;border-radius:8px;background:var(--hover);overflow:hidden}
+.vizBarTrack i{display:block;height:100%;border-radius:8px;background:var(--a);transition:width .3s}
+.vizBarVal{color:var(--ink);font-variant-numeric:tabular-nums}
+/* class diagram */
+.vizClassWrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+.vizBlueprint{border:2px solid var(--a);border-radius:14px;overflow:hidden}
+.vizClassName{padding:11px 15px;background:var(--a);color:var(--panel);font:700 15px Consolas,monospace;text-align:center}
+.dark .vizClassName{color:#112820}
+.vizCompartment{padding:11px 15px;display:flex;flex-direction:column;gap:5px}
+.vizCompartment.pub{background:var(--soft)}
+.vizCompartment.priv{background:var(--hover);border-top:1px dashed var(--line)}
+.vizCompTag{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--a)}
+.vizCompartment.priv .vizCompTag{color:var(--red)}
+.vizCompartment code{font:13.5px Consolas,monospace;color:var(--copy);overflow-wrap:anywhere}
+.vizObjects{display:flex;flex-direction:column;gap:10px}
+.vizObject{border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;display:flex;flex-direction:column;gap:3px;background:var(--paper)}
+.vizObject b{color:var(--a);font-family:Consolas,monospace}
+.vizObject span{font:13.5px Consolas,monospace;color:var(--copy);overflow-wrap:anywhere}
+.vizAccess{grid-column:1/-1;display:flex;flex-direction:column;gap:7px}
+.vizAccessRow{display:flex;align-items:center;gap:11px;padding:9px 13px;border-radius:10px;border:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.vizAccessRow code{font:13.5px Consolas,monospace;overflow-wrap:anywhere}
+.vizAccessRow.ok span[aria-hidden]{color:var(--green);font-weight:700}
+.vizAccessRow.no span[aria-hidden]{color:var(--red);font-weight:700}
+.vizAccessRow.no{opacity:.82}
+/* memory diagram */
+.vizMem{position:relative;display:flex;gap:clamp(28px,7vw,72px);padding:6px 2px}
+.vizArrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.vizArrow{fill:none;stroke:var(--a);stroke-width:2.2;opacity:.75}
+.vizArrow.lit{stroke-width:3.4;opacity:1}
+.vizHeadPath{fill:var(--a)}
+.vizArrowLabel{fill:var(--a);font:700 12px Consolas,monospace}
+.vizArrowLabel.lit{font-size:13.5px}
+.vizZone{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.vizZoneName{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);text-align:center}
+.vizCell{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:10px 13px;border-radius:11px;border:1.5px solid var(--line);background:var(--paper);position:relative;z-index:1;text-align:left;width:100%}
+.vizCell.ptr{border-color:var(--a);background:var(--soft)}
+.vizCell.heap{border-style:dashed}
+.vizCell.freed{opacity:.45}
+.vizCell.freed .vizCellValue{text-decoration:line-through}
+.vizCell.lit{border-color:var(--a);box-shadow:inset 0 0 0 1.5px var(--a);background:var(--soft)}
+.vizCellLabel{font:700 13px Consolas,monospace;color:var(--a);overflow-wrap:anywhere}
+.vizCellValue{font:700 17px Consolas,monospace;color:var(--ink);overflow-wrap:anywhere}
+.vizCellAddr{font:11.5px Consolas,monospace;color:var(--sub)}
+/* stepper */
+.vizStepCode{background:#182c2d;border-radius:11px;padding:14px 6px;margin-bottom:16px;overflow-x:auto}
+.dark .vizStepCode{background:#0b1516}
+.vizCodeLine{display:block;padding:2.5px 14px;font:14px/1.65 Consolas,monospace;color:#b9d4cc;white-space:pre;border-inline-start:3px solid transparent}
+.vizCodeLine.current{background:#ffffff1f;color:#fff;border-inline-start-color:#7fd8b8;font-weight:700}
+.vizStepNote{margin-top:14px;font-family:Arab,Arial;line-height:1.95;color:var(--copy)}
+.vizOutput{margin-top:10px;padding:9px 14px;border-radius:9px;background:var(--hover);font-family:Consolas,monospace;color:var(--sub)}
+.vizOutput b{color:var(--ink)}
+.vizControls{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.vizControls button{padding:8px 16px}
+.vizStepCount{font-weight:700;color:var(--sub);font-size:13.5px}
+.vizDots{display:flex;gap:5px;flex-wrap:wrap}
+.vizDots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.vizDots i.on{background:var(--a)}
+.vizControls .primary{margin-inline-start:auto}
+/* array */
+.vizArrayName{font:700 14px Consolas,monospace;color:var(--a);margin-bottom:4px}
+.vizArray{display:flex;gap:6px;flex-wrap:wrap}
+.vizArrCell{flex:1 1 52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 9px;border-radius:11px;border:1.5px solid var(--line);background:var(--paper)}
+.vizArrCell.lit{border-color:var(--a);background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--a)}
+.vizPtrs{font:700 12px Consolas,monospace;color:var(--a);min-height:1.3em}
+.vizArrVal{font:700 18px Consolas,monospace;color:var(--ink)}
+.vizArrIdx{font:11.5px Consolas,monospace;color:var(--sub)}
+.vizExprs{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.vizExprs code{padding:5px 10px;border-radius:7px;background:var(--hover);font:13px Consolas,monospace;color:var(--copy)}
+/* anatomy */
+.vizAnatomy{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.vizPart{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 13px;border-radius:12px}
+.vizPart code{font:700 15px Consolas,monospace;color:var(--ink)}
+.vizPart span{font-size:12.5px;color:var(--sub);font-family:Arab,Arial}
+@media(max-width:690px){
+ .viz{padding:14px 12px}
+ .vizCompare{grid-template-columns:1fr}
+ .vizVs{justify-self:center}
+ .vizClassWrap{grid-template-columns:1fr}
+ .vizMem{gap:34px}
+ .vizCell{padding:8px 10px}
+ .vizCellValue{font-size:15px}
+ .vizBar{grid-template-columns:minmax(78px,38%) 1fr auto;gap:8px}
+ .vizControls{gap:8px}
+ .vizDots{display:none}
+}
