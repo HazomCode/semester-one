@@ -58,7 +58,7 @@ const byId=Object.fromEntries(topics.map(l=>[l.id,l])),inSub=s=>topics.filter(l=
 const basic=topics.flatMap(l=>l.quiz.map(([q,ops,why],i)=>({id:l.id+'q'+i,l:l.id,q,ops,why})));
 const library=questionBank.map(([f,p,n,q,ops,why])=>({id:f+'b'+n,f,p,n,q,ops,why})),allq=[...basic,...library];
 const cards=topics.flatMap(l=>l.cards.map(([q,a],i)=>({id:l.id+'c'+i,l:l.id,q,a})));
-let S={done:[],saved:[],wrong:[],answers:{},notes:{},known:[],history:[],pos:{},lang:'both',...JSON.parse(localStorage.getItem('midad1')||'{}')};
+let S={done:[],saved:[],wrong:[],answers:{},notes:{},known:[],history:[],pos:{},lang:'both',...savedStudy};
 let tm,clock,run,deck,pointer,turned=false,sub='all',mode='practice',source='all',count='10';
 function save(){try{localStorage.setItem('midad1',JSON.stringify(S))}catch{toast('Storage unavailable')}}
 function toast(t){clearTimeout(tm);$('#toast').textContent=t;tm=setTimeout(()=>$('#toast').textContent='',2200)}
@@ -89,14 +89,14 @@ const allResources=()=>{const full=Object.entries(courseResources).flatMap(([i,r
  const stubs=Object.entries(slideManifest.resources).filter(([id])=>!have.has(id)).map(([id,r])=>({id,...r,problems:Array(r.problems)}));
  return full.concat(stubs)};
 function bar(){
- document.documentElement.classList.toggle('dark',!!S.dark);
+ const dark=S.dark===true; // first visit is always light; only a saved choice turns dark on
+ applyTheme(dark);
  document.documentElement.dataset.lang=S.lang;
  const themeBtn=$('#theme');
- themeBtn.innerHTML=I(S.dark?'sun':'moon');
- themeBtn.setAttribute('aria-pressed',String(!!S.dark));
- themeBtn.setAttribute('aria-label',S.dark?'Switch to light mode · الوضع الأبيض':'Switch to dark mode · الوضع الليلي');
- themeBtn.title=S.dark?'Light mode':'Dark mode';
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',S.dark?'#111b1d':'#fafbf9');
+ themeBtn.innerHTML=I(dark?'sun':'moon');
+ themeBtn.setAttribute('aria-pressed',String(dark));
+ themeBtn.setAttribute('aria-label',dark?'Switch to light mode · الوضع الأبيض':'Switch to dark mode · الوضع الليلي');
+ themeBtn.title=dark?'Light mode':'Dark mode';
 }
 const dual=(en,ar)=>`<div class="dual"><div lang="en">${en}</div><div dir="rtl" lang="ar">${ar}</div></div>`
 const pairText=(en,ar)=>dual(esc(en).replaceAll('\n','<br>'),tx(ar))
@@ -122,18 +122,18 @@ const meta=(...items)=>'<div class="meta">'+items.filter(Boolean).join('<i></i>'
 const qCount=i=>allq.filter(q=>(q.l||q.f)[0]==i).length;
 const cover=i=>`<div class="cover" style="--hue:${subjects[i][3]}">${covers[i]}</div>`;
 function home(){
- const last=byId[S.last];
+ const last=byId[S.last],slides=last&&S.lastView==='slides'&&coverage(last.id);
+ const position=slides?S.pos['slides:'+last.id]:null;
+ const resumeRoute=slides?'slides/'+last.id+'/'+(position||0):'lesson/'+S.last+'/resume';
  return `<div class="overview"><div><h1>Semester One</h1>${meta('6 courses',topics.length+' lessons',allq.length+' questions')}</div>${menu()}</div>
  ${practicalBanner()}
- ${last?`<div class="resume">${tile(last.id[0])}<div class="grow"><small>Continue reading · ${subjects[last.id[0]][0]}</small><h3>${esc(last.title)}</h3></div>${A('lesson/'+last.id+'/resume','Resume '+I('left'),'go')}</div>`:''}
+ ${last?`<div class="resume">${tile(last.id[0])}<div class="grow"><small>Continue reading · ${subjects[last.id[0]][0]}${slides?' · Slide '+((position||0)+1):''}</small><h3>${esc(last.title)}</h3></div>${A(resumeRoute,'Resume '+I('left'),'go')}</div>`:''}
  <div class="grid">${subjects.map(([en,ar],i)=>{
  const a=inSub(i),n=a.filter(completed).length;
  return `<a href="#subject/${i}" class="course" ${color(i)}>${cover(i)}
  <div class="info"><div class="line"><h2>${en}</h2>${I('left')}</div>
  ${meta(a.length+' lessons',qCount(i)+' questions',n?n+' completed':'')}</div>${n?track(pct(n,a.length)):''}</a>`
- }).join('')}</div>
- <div class="quick"><div><h2>Review</h2><p>Pick a study mode for all six courses.</p></div>
- <div class="pair">${A('quiz/all/exam',I('clock')+' Timed exam')+A('cards/all',I('cards')+' Flashcards')+A('quiz/all/wrong','Review mistakes · '+S.wrong.length)}</div></div>`
+ }).join('')}</div>`
 }
 function practicalBanner(){
  const open=practicalOpen();
@@ -161,7 +161,7 @@ function resources(i){
  const rs=loadedSubjects[i]?courseResources[i]:Object.entries(slideManifest.resources).filter(([,r])=>r.course==i).map(([id,r])=>({id,...r}));
  let rows=rs.map(r=>`<div class="row">${I('doc')}<div class="grow">${meta(esc(r.kind),r.pages?r.pages+' pages':'',(Array.isArray(r.problems)?r.problems.length:r.problems)?(Array.isArray(r.problems)?r.problems.length:r.problems)+' problems':'')}<h3>${A('resource/'+r.id,esc(r.title),'')}</h3><p class="muted">${esc(r.summary)}</p></div><div class="pair">${A('resource/'+r.id,'Open '+I('left'),'btn soft')}</div></div>`).join('');
  if(i==1)rows+=extras.map(([id,t,b])=>`<div class="row">${I('doc')}<div class="grow"><h3>${t}</h3><p class="muted">${b}</p>${guides[id]?A('extra/'+id,'Study guide →','go'):A('quiz/1/'+id,'Practice questions →','go')}</div><div class="pair">${pdf(id,1,'View PDF')+pdf(id)}</div></div>`).join('');
- if(!rows)rows=`<div class="row muted">${I('clock')}<div class="grow"><h3>Labs & problems</h3><p class="muted">Coming with the ${subjects[i][0]} slide-by-slide PR.</p></div>${tag('Planned')}</div>`;
+ if(!rows)rows=`<div class="row muted">${I('clock')}<div class="grow"><h3>Labs & problems</h3><p class="muted">No separate lab sheets or past papers are available for this course yet.</p></div>${tag('Unavailable')}</div>`;
  return head('Lab work, problems & past papers')+'<div class="rows">'+rows+'</div>'
 }
 function resourcePage(r){
@@ -183,7 +183,7 @@ function slidesPage(l){
  <div class="pair">${A('lesson/'+l.id,'Lesson summary','btn soft')+pdf(l.id,1,'View PDF ↗')+pdf(l.id)}</div></div>
  <div class="reading"><aside class="toc"><div>Slides · ${c.done}/${c.total}</div>${nav}</aside>
  <dialog id="outline" aria-label="Slides"><div class="line"><b>Slides · ${c.done}/${c.total}</b><button onclick="this.closest('dialog').close()">Close</button></div>${nav}</dialog>
- <article><div class="readerbar">${B("document.getElementById('outline').showModal()",I('list'),'outlineBtn','Slide contents')}<span class="muted">Slide-by-slide · ${c.done}/${c.total}</span><div class="fontbar">${B('textSize(-1)','A−','','Smaller text')+B('textSize(1)','A+','','Larger text')}</div></div>
+ <article><div class="readerbar">${B("document.getElementById('outline').showModal()",I('list'),'outlineBtn','Slide contents')}<span class="muted">Slide-by-slide · ${c.done}/${c.total}</span><div class="fontbar"><a href="#home" class="readerHome" title="Back to courses" aria-label="Back to courses">${I('home')}</a>${B('textSize(-1)','A−','','Smaller text')+B('textSize(1)','A+','','Larger text')}</div></div>
  ${d.slides.map(sl=>`<section id="s${sl.n-1}"><div class="line"><div class="eyebrow">Slide ${sl.n} / ${d.total} &nbsp;·&nbsp; ${esc(sl.title)}</div>${pdf(l.id,sl.n)}</div>
  <p class="slideGoal" lang="en"><b>Goal:</b> ${esc(sl.goal)}</p>
  ${sl.visual&&typeof vizHTML!=='undefined'?vizHTML(sl.visual,'s'+sl.n):''}
@@ -202,7 +202,7 @@ function problem(l){
 }
 function lesson(l){
  const i=l.id[0],next=inSub(i)[inSub(i).indexOf(l)+1],a=arMap[l.id],n=l.sections.length;
- S.last=l.id;save();
+ S.last=l.id;S.lastView='lesson';save();
  let nav=[...l.sections.map(s=>s.en),'Worked example','Key takeaways','My notes'].map((title,j)=>`<a href="#lesson/${l.id}/${j}" data-section="${j}"><span>${String(j+1).padStart(2,'0')}</span>${esc(title)}</a>`).join('');
  return crumb(A('subject/'+i,subjects[i][0],''),esc(l.label))+`
  <div class="titlebox"><div class="line"><h1>${esc(l.title)}</h1>${bookmark(l.id)}</div>
@@ -212,7 +212,7 @@ function lesson(l){
  ${coverage(l.id)?`<div class="coverageBanner">${I('list')}<div class="grow"><h3>Slide by slide · <span dir="rtl" lang="ar">شرح كل سلايد بالتفصيل</span></h3><p class="muted">Explained ${coverage(l.id).done} of ${coverage(l.id).total} slides — none skipped.</p>${track(pct(coverage(l.id).done,coverage(l.id).total))}</div>${A('slides/'+l.id,'Open slides '+I('left'),'btn primary')}</div>`:''}
  <div class="reading"><aside class="toc"><div>In this lesson</div>${nav}</aside>
  <dialog id="outline" aria-label="In this lesson"><div class="line"><b>In this lesson</b><button onclick="this.closest('dialog').close()">Close</button></div>${nav}</dialog>
- <article><div class="readerbar">${B("document.getElementById('outline').showModal()",I('list'),'outlineBtn','Lesson contents')}${menu()}<div class="fontbar">${B('textSize(-1)','A−','','Smaller text')+B('textSize(1)','A+','','Larger text')}</div></div>
+ <article><div class="readerbar">${B("document.getElementById('outline').showModal()",I('list'),'outlineBtn','Lesson contents')}${menu()}<div class="fontbar"><a href="#home" class="readerHome" title="Back to courses" aria-label="Back to courses">${I('home')}</a>${B('textSize(-1)','A−','','Smaller text')+B('textSize(1)','A+','','Larger text')}</div></div>
  <div class="lead">${pairText(l.intro,a.intro)}</div>
  ${l.sections.map((s,j)=>{
  let alt=a.sections[j];
@@ -299,7 +299,7 @@ function flash(reset=false){
  '<div class="line">'+B('cardMove(-1)','Previous')+B("toggle('known','"+c.id+"');flash()",S.known.includes(c.id)?'Learned ✓':'Mark as learned','soft')+B('cardMove(1)','Next','primary')+'</div><p class="muted">Learned '+deck.filter(a=>S.known.includes(a.id)).length+' of '+deck.length+'</p>'+A('lesson/'+c.l,byId[c.l].title,'go'))+'</div>'
 }
 function cardMove(d){pointer=(pointer+d+deck.length)%deck.length;turned=false;flash()}
-function progress(){return crumb('Progress')+head('Your progress')+'<div class="grid">'+[['Lessons completed',S.done.length,topics.length],['Questions attempted',Object.keys(S.answers).length,allq.length],['Cards learned',S.known.length,cards.length]].map(([t,n,d])=>wrap('<h3>'+t+'</h3><h2>'+n+' of '+d+'</h2>'+track(pct(n,d)))).join('')+'</div>'+head('Recent attempts',A('quiz/all/wrong','Practice mistakes · '+S.wrong.length,'btn primary'))+'<div class="rows">'+(S.history.slice(0,20).map(([date,n,d,m,k])=>'<div class="row"><b class="grow">'+(m==='exam'?'Exam':'Practice')+' · '+(byId[k]?.title||subjects[k]?.[0]||'All courses')+'</b><small>'+date+'</small>'+tag(n+' of '+d)+'</div>').join('')||empty('Your first result will appear here.'))+'</div>'+head('My notes')+(topics.filter(l=>S.notes[l.id]?.trim()).map(l=>wrap(A('lesson/'+l.id+'/'+(l.sections.length+2),l.title,'go')+'<p dir="auto">'+esc(S.notes[l.id])+'</p>')).join('')||'Open any lesson to write your first note.')}
+function progress(){return crumb('Progress')+head('Your progress','<small>Progress is saved in this browser.</small>')+'<div class="grid">'+[['Lessons completed',S.done.length,topics.length],['Questions attempted',Object.keys(S.answers).length,allq.length],['Cards learned',S.known.length,cards.length]].map(([t,n,d])=>wrap('<h3>'+t+'</h3><h2>'+n+' of '+d+'</h2>'+track(pct(n,d)))).join('')+'</div>'+head('Recent attempts',A('quiz/all/wrong','Practice mistakes · '+S.wrong.length,'btn primary'))+'<div class="rows">'+(S.history.slice(0,20).map(([date,n,d,m,k])=>'<div class="row"><b class="grow">'+(m==='exam'?'Exam':'Practice')+' · '+(byId[k]?.title||subjects[k]?.[0]||'All courses')+'</b><small>'+date+'</small>'+tag(n+' of '+d)+'</div>').join('')||empty('Your first result will appear here.'))+'</div>'+head('My notes')+(topics.filter(l=>S.notes[l.id]?.trim()).map(l=>wrap(A('lesson/'+l.id+'/'+(l.sections.length+2),l.title,'go')+'<p dir="auto">'+esc(S.notes[l.id])+'</p>')).join('')||'Open any lesson to write your first note.')}
 function written(){return '<div class="quiz">'+crumb('Written problems')+head('Written problems',menu())+scope(topics.map(l=>({l:l.id}))).map(({l:id})=>{let l=byId[id];return wrap(A('lesson/'+id,l.title,'go')+problem(l)+'<textarea dir="auto" aria-label="Your solution" placeholder="Write your solution here…" oninput="S.notes[\'work'+id+'\']=this.value;save()">'+esc(S.notes['work'+id])+'</textarea>')}).join('')+'</div>'}
 
 
@@ -390,7 +390,7 @@ function lab(id){
  t='<output dir="ltr">'+bit(v)+' ⊕ 0110 = '+bit(v^6)+'</output>'+cells(bit(v).split(''),x=>x==='1');buttons=[8,4,2,1].map((x,k)=>['Bit '+(3-k),()=>v^=x])
  }else if(i==='4'){
  title='Choose a migration plan';
- t='<p>A payroll system needs an immediate fallback. The budget covers running two systems.</p><output>'+pairText(+['Select a deployment method.','Direct cutover switches off the old system. That makes immediate fallback difficult.','Correct. Parallel operation lets staff compare results and switch back at an extra cost.','Phased deployment replaces parts of a system in stages. Both complete systems may not run together.'][j],['اختار طريقة الانتقال للنظام الجديد.','التحويل المباشر بيوقف النظام القديم، فالرجوع الفوري صعب.','صح. التشغيل المتوازي بيخلّيك تقارن النتيجتين وترجع للنظام القديم فورًا، بس بتكلفة أعلى.','التنفيذ على مراحل بيغيّر كل جزء في وقت مختلف، ومش بيضمن إن النظامين كاملين شغالين مع بعض.'][j])+'</output>';buttons=['Direct','Parallel','Phased'].map((x,k)=>[x,()=>j=k+1])
+ t='<p>A payroll system needs an immediate fallback. The budget covers running two systems.</p><output>'+pairText(['Select a deployment method.','Direct cutover switches off the old system. That makes immediate fallback difficult.','Correct. Parallel operation lets staff compare results and switch back at an extra cost.','Phased deployment replaces parts of a system in stages. Both complete systems may not run together.'][j],['اختار طريقة الانتقال للنظام الجديد.','التحويل المباشر بيوقف النظام القديم، فالرجوع الفوري صعب.','صح. التشغيل المتوازي بيخلّيك تقارن النتيجتين وترجع للنظام القديم فورًا، بس بتكلفة أعلى.','التنفيذ على مراحل بيغيّر كل جزء في وقت مختلف، ومش بيضمن إن النظامين كاملين شغالين مع بعض.'][j])+'</output>';buttons=['Direct','Parallel','Phased'].map((x,k)=>[x,()=>j=k+1])
  }else{
  title='Explore the calculation';let min=1,max=6,caption='',out='';
  if(id==='5_0'){max=12;caption='Waiting time in hours at a rate of 0.5 per hour';out='P(X > '+(v||1)+') = '+Math.exp(-.5*(v||1)).toFixed(4)}
@@ -438,7 +438,7 @@ function extra(id){return '<div class="quiz">'+crumb(A('subject/1','Database Sys
 function normalize(s){return s.toLowerCase().normalize('NFKD').replace(/[\u064b-\u065fـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
 let searchLoadStarted=false;
 function search(){
- if(!searchLoadStarted&&$('#search input').value.trim()){searchLoadStarted=true;loadAllSubjects().then(()=>{if(dialog.open)search()}).catch(()=>{})}
+ if(!searchLoadStarted&&$('#search input').value.trim()){searchLoadStarted=true;loadAllSubjects().then(()=>{if(dialog.open)search()}).catch(()=>{searchLoadStarted=false})}
  const term=normalize($('#search input').value.trim()),a=[];
  for(const [i,[en,ar]] of subjects.entries())if(normalize(en+' '+ar).includes(term))a.push(A('subject/'+i,tile(i)+en,'searchCourse'));
  if(term)for(const l of topics){
@@ -458,7 +458,7 @@ $('#search input').oninput=search;
 $('#matches').onclick=e=>{if(e.target.closest('a'))dialog.close()};
 $('#searchBtn').innerHTML=I('search')+'<span>Search</span><kbd>⌘ K</kbd>';
 if(!navigator.platform.includes('Mac'))$('#searchBtn kbd').textContent='Ctrl K';
-$('#searchBtn').onclick=findOpen;$('#theme').onclick=e=>{S.dark=!S.dark;bar();save();e.currentTarget.classList.remove('themeSpin');void e.currentTarget.offsetWidth;e.currentTarget.classList.add('themeSpin')};
+$('#searchBtn').onclick=findOpen;$('#theme').onclick=e=>{S.dark=!(S.dark===true);bar();save();e.currentTarget.classList.remove('themeSpin');void e.currentTarget.offsetWidth;e.currentTarget.classList.add('themeSpin')};
 document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();findOpen()}};
 let readerId='',lastIndex=-1,frame=0;
 function followReading(){
@@ -466,9 +466,13 @@ function followReading(){
  if(!readerId)return;
  const items=[...document.querySelectorAll('article>section')];
  const index=items.findIndex(x=>x.getBoundingClientRect().bottom>130);
- if(index<0||index===lastIndex)return;
+ if(index<0)return;
+ // Don't reset saved progress when scrolling back to the header.
+ if(S.pos[readerId]!==index&&(index>0||items[0].getBoundingClientRect().top<140)){
+  S.pos[readerId]=index;save();
+ }
+ if(index===lastIndex)return;
  lastIndex=index;
- S.pos[readerId]=index;save();
  for(const link of document.querySelectorAll('a[data-section]')){
  const sel=Number(link.dataset.section)===index;
  link.classList.toggle('current',sel);
@@ -542,7 +546,7 @@ function render(){
  document.title='شرح · '+(byId[k]?.title||subjects[k]?.[0]||({saved:'Saved',quiz:'Practice',cards:'Flashcards',written:'Problems',progress:'Progress',practical:'عملي الداتا بيز'})[route]||'Semester One');
  if(route==='subject'&&subjects[k])main.innerHTML=subject(k);
  else if(route==='lesson'&&byId[k]){
- let dest=t==='resume'?S.pos[k]:Number(t);
+ let dest=t==='resume'?(S.pos['lesson:'+k]??S.pos[k]):Number(t);
  main.innerHTML=lesson(byId[k]);lab(k);$('textarea').oninput=e=>{S.notes[k]=e.target.value;save()};
  readerId='lesson:'+k;
  if(Number.isInteger(dest)){
@@ -554,6 +558,7 @@ function render(){
  else if(route==='slides'&&byId[k]&&coverage(k)&&!deckOf(k)){lazyLoad(k[0])}
  else if(route==='slides'&&byId[k]&&deckOf(k)){
  let dest=Number(t);
+ S.last=k;S.lastView='slides';save();
  main.innerHTML=slidesPage(byId[k]);
  readerId='slides:'+k;
  if(Number.isInteger(dest)){const hash=location.hash;goSection(dest);document.fonts.ready.then(()=>{if(location.hash===hash)goSection(dest)})}

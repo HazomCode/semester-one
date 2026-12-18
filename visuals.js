@@ -156,7 +156,7 @@ function vizArrayInner(a){
 }
 
 // --- Logic Design components: K-map, gates, timing, state ---
-const vizGroupColors=['#0e7c66','#b45309','#6d28d9','#be185d','#0369a1','#a16207'];
+const vizGroupColors=Array.from({length:6},(_,i)=>'var(--group'+i+')');
 function vizKmapInner(s){
  const groups=s.groups||[];
  const cellGroups={};
