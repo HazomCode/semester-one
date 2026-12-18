@@ -447,3 +447,30 @@ html:has(.reading){overflow-anchor:none}
  .vizKCell{width:44px;height:42px;font-size:17px}
  .vizKmap{border-spacing:4px}
 }
+/* Statistics: Venn, probability tree, PMF/density chart */
+.vizVenn,.vizChart{width:100%;height:auto;display:block;max-width:620px;margin:0 auto}
+.vizVennBox{fill:var(--paper);stroke:var(--line);stroke-width:2}
+.vizVennA{fill:#0e7c6633;stroke:#0e7c66;stroke-width:2.4}
+.vizVennB{fill:#b4530933;stroke:#b45309;stroke-width:2.4}
+.dark .vizVennA{fill:#2dd4bf2e;stroke:#2dd4bf}
+.dark .vizVennB{fill:#fbbf2429;stroke:#fbbf24}
+.vizVennSet{fill:var(--ink);font:700 19px Consolas,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.vizVennVal{fill:var(--ink);font:700 16px Consolas,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.vizVennOut{fill:var(--sub);font:700 15px Consolas,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.vizTreeRoot{width:max-content;max-width:100%;margin:0 auto 14px;padding:8px 18px;border:2px solid var(--a);border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700;text-align:center}
+.vizTreeBranches{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.vizTreeBranch{border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--paper)}
+.vizTreeHead{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink);font-size:15.5px;padding-bottom:9px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
+.vizTreeP{font:700 13px Consolas,monospace;color:var(--panel);background:var(--a);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.dark .vizTreeP{color:#112820}
+.vizTreeChild{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 0 0 12px;border-left:2.5px solid var(--tint);margin-left:5px;color:var(--copy);font-size:14.5px}
+.vizTreeResult{font:700 13.5px Consolas,monospace;color:var(--a);background:var(--soft);padding:2px 9px;border-radius:7px}
+.vizChartBar{fill:var(--a);opacity:.82}
+.vizChartLine{fill:none;stroke:var(--a);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.vizChartShade{fill:#b4530940;stroke:none}
+.dark .vizChartShade{fill:#fbbf2433}
+.vizChartDot{fill:var(--a)}
+.vizChartBase{stroke:var(--sub);stroke-width:1.6}
+.vizChartVal{fill:var(--ink);font:700 13.5px Consolas,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:3.5px}
+.vizChartAxis{fill:var(--sub);font:12.5px Consolas,monospace}
+.vizChartAxisLab{fill:var(--a);font:700 13px Consolas,monospace}

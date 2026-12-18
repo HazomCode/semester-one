@@ -53,6 +53,22 @@ priority-encoder equations that don't encode priority, a K-map missing
 three 1s, sum/product mix-ups) are flagged in place with corrections.
 Note the decks contain no sequential circuits, multiplexers or binary
 multiplier — nothing was invented for those topics.
+Statistics & Probability is complete too: Lecture 1 sample spaces/events
+(`5_8` 8/8), Lecture 2 counting/permutations/combinations (`5_7` 4/4),
+Lecture 3 equally likely outcomes (`5_6` 8/8), Lecture 4 conditional
+probability (`5_5` 6/6), Lecture 5 independence/total probability/Bayes
+(`5_4` 17/17), Lecture 6 discrete random variables (`5_3` 9/9),
+Lecture 7 continuous variables/density (`5_2` 14/14), Lecture 8 binomial
+(`5_1` 12/12) and Lecture 9 exponential (`5_0` 13/13) — 91 slides.
+All nine source PDFs are scanned handwritten notes with no extractable
+text, so every page was rendered and read visually; every probability,
+mean, variance and integral was verified computationally, and note
+errors (density claimed ≤ 1, a missing minus sign in an exponential CDF,
+wrong σ formula, arithmetic slips) are flagged in place with
+corrections. A few pages are blank or heading-only in the notes; they are
+explained honestly as wrap-up/practice pages, with no invented lecturer
+content. The Drive folder has no Statistics labs/problems/exams, so its
+resources section stays Planned rather than invented.
 
 ## Visualization layer
 
@@ -65,7 +81,12 @@ traces (current line + memory/array state per step), class/object diagrams
 flow/concept maps, array grids with pointer markers, code anatomy, tables and
 bars, plus ER diagrams (entities/attributes/relationships with cardinality
 and participation), schema tables (PK/FK badges), and relation/result
-tables inside steppers (relational-algebra and SQL traces). Logic Design
+tables inside steppers (relational-algebra and SQL traces). Statistics
+adds Venn diagrams, probability trees (Bayes/total probability with joint
+probabilities on every path) and PMF/density charts (bars, curves with
+shaded probability area) — 72 visuals on the slides that need them
+(20 charts, 19 tables, 8 trees, 7 steppers, 5 Venn diagrams).
+Logic Design
 adds K-map grids with colored grouping outlines and legend pills,
 original SVG gate-circuit diagrams (AND/OR/NOT/NAND/NOR/XOR/XNOR shapes
 with orthogonal wires), timing waveforms and state diagrams — 282
@@ -103,5 +124,6 @@ fill in with their slide-by-slide PRs.
 
 Known source gaps: Information Security Lecture 4 is absent from the Drive
 material; Software Engineering "Software Testing" is the probable Lecture 5;
-Logic Design Drive material lacks Ch3/Ch4_P1 (site PDFs used as canonical); Statistics Lecture 1 is a
-scanned PDF that needs OCR.
+Logic Design Drive material lacks Ch3/Ch4_P1 (site PDFs used as canonical); Statistics sources are scanned
+handwritten notes (read visually page by page); Drive has no Statistics
+labs/problems/exams.

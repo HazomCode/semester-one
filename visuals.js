@@ -2,7 +2,7 @@
 // A slide/problem carries a `visual` spec; vizHTML(spec, id) renders it.
 // Types: concept | flow | compare | table | bars | class | memory |
 //        stepper | array | anatomy | er | schema | kmap | gates |
-//        timing | state. No libraries, works offline,
+//        timing | state | venn | tree | chart. No libraries, works offline,
 // light/dark via CSS variables, labels are real text (accessible).
 'use strict';
 const vizSpecs={},vizState={};
@@ -265,6 +265,65 @@ function vizStateInner(s){
   circles+=`<circle cx="${p.x}" cy="${p.y}" r="33" class="vizStateCircle"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" class="vizGateLabel">${vEsc(st.label||st.id)}</text>`});
  return `<div class="vizTableWrap"><svg class="vizState" viewBox="0 0 ${W} ${H}" role="img" aria-label="State diagram: ${vEsc(states.map(x=>x.label||x.id).join(', '))}"><defs><marker id="vizHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="vizHeadPath"/></marker></defs>${arrows}${circles}</svg></div>${s.detail?`<p class="vizNote" dir="auto">${vEsc(s.detail)}</p>`:''}`;
 }
+// --- Statistics components: Venn, probability tree, PMF/density chart ---
+function vizVennInner(s){
+ const t=(x,y,txt,cls)=>txt===undefined||txt===null||txt===''?'':`<text x="${x}" y="${y}" text-anchor="middle" class="${cls||'vizVennVal'}">${vEsc(txt)}</text>`;
+ return `<div class="vizTableWrap"><svg class="vizVenn" viewBox="0 0 520 300" role="img" aria-label="Venn diagram: ${vEsc(s.aLabel||'A')} and ${vEsc(s.bLabel||'B')}">
+ <rect x="14" y="14" width="492" height="272" rx="14" class="vizVennBox"/>
+ <text x="36" y="42" class="vizVennSet">S</text>
+ <circle cx="195" cy="152" r="104" class="vizVennA"/>
+ <circle cx="325" cy="152" r="104" class="vizVennB"/>
+ ${t(122,66,s.aLabel||'A','vizVennSet')}${t(398,66,s.bLabel||'B','vizVennSet')}
+ ${t(138,158,s.onlyA)}${t(260,158,s.both)}${t(382,158,s.onlyB)}
+ ${s.outside!==undefined?t(462,268,s.outside,'vizVennOut'):''}
+</svg></div>${s.detail?`<p class="vizNote" dir="auto">${vEsc(s.detail)}</p>`:''}`;
+}
+function vizTreeInner(s){
+ return `<div class="vizTree">
+  ${s.root?`<div class="vizTreeRoot" dir="auto">${vEsc(s.root)}</div>`:''}
+  <div class="vizTreeBranches">${(s.branches||[]).map(b=>`
+   <div class="vizTreeBranch">
+    <div class="vizTreeHead"><b dir="auto">${vEsc(b.label)}</b>${b.p?`<span class="vizTreeP" dir="ltr">${vEsc(b.p)}</span>`:''}</div>
+    ${(b.children||[]).map(c=>`<div class="vizTreeChild">
+      <span dir="auto">${vEsc(c.label)}</span>${c.p?`<span class="vizTreeP" dir="ltr">${vEsc(c.p)}</span>`:''}
+      ${c.result?`<b class="vizTreeResult" dir="ltr">${vEsc(c.result)}</b>`:''}
+     </div>`).join('')}
+   </div>`).join('')}
+  </div>
+ </div>${s.detail?`<p class="vizNote" dir="auto">${vEsc(s.detail)}</p>`:''}`;
+}
+function vizChartInner(s){
+ const W=560,H=320,L=58,R=18,T=26,B=48,pw=W-L-R,ph=H-T-B;
+ const fmt=v=>{const n=+v;return Math.abs(n)>=100?String(Math.round(n)):String(+n.toFixed(3))};
+ let body='',xTicks=[],yMax=0;
+ if(s.kind==='pmf'||s.bars){
+  const bars=s.bars||[];yMax=Math.max(...bars.map(b=>+b[1]),0.01)*1.18;
+  const slot=pw/Math.max(bars.length,1),bw=Math.min(64,slot*0.62);
+  body=bars.map((b,i)=>{const v=+b[1],h=ph*v/yMax,x=L+slot*i+(slot-bw)/2,y=T+ph-h;
+   xTicks.push([L+slot*i+slot/2,b[0]]);
+   return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" class="vizChartBar"/><text x="${(L+slot*i+slot/2).toFixed(1)}" y="${(y-7).toFixed(1)}" text-anchor="middle" class="vizChartVal">${fmt(v)}</text>`}).join('');
+ }else{
+  const pts=(s.points||[]).map(p=>[+p[0],+p[1]]);
+  const xs=pts.map(p=>p[0]),x0=Math.min(...xs),x1=Math.max(...xs);
+  yMax=Math.max(...pts.map(p=>p[1]),0.01)*1.15;
+  const X=v=>L+pw*(v-x0)/((x1-x0)||1),Y=v=>T+ph-ph*v/yMax;
+  const interp=x=>{for(let i=1;i<pts.length;i++){if(x<=pts[i][0]){const[a,b]=[pts[i-1],pts[i]];return a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1)}}return pts[pts.length-1][1]};
+  if(s.shade){const[a,b]=s.shade.map(Number);
+   const seg=[[a,interp(a)],...pts.filter(p=>p[0]>a&&p[0]<b),[b,interp(b)]];
+   body+=`<path d="M${X(a).toFixed(1)} ${Y(0)} ${seg.map(p=>`L${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ')} L${X(b).toFixed(1)} ${Y(0)} Z" class="vizChartShade"/>`;}
+  body+=`<polyline points="${pts.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" class="vizChartLine"/>`;
+  body+=pts.filter((_,i)=>i%Math.ceil(pts.length/7)===0||i===pts.length-1).map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.2" class="vizChartDot"/>`).join('');
+  xTicks=[[X(x0),fmt(x0)],[X((x0+x1)/2),fmt((x0+x1)/2)],[X(x1),fmt(x1)]];
+ }
+ const grid=[0,0.5,1].map(f=>{const y=T+ph-ph*f;return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" class="vizTick"/><text x="${L-8}" y="${y+4}" text-anchor="end" class="vizChartAxis">${fmt(yMax*f/1.0*(f===1?1:1))}</text>`}).join('');
+ return `<div class="vizTableWrap"><svg class="vizChart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart: ${vEsc(s.title||'distribution')}">
+ ${grid}${body}
+ <line x1="${L}" y1="${T+ph}" x2="${W-R}" y2="${T+ph}" class="vizChartBase"/>
+ ${xTicks.map(([x,lab])=>`<text x="${(+x).toFixed(1)}" y="${T+ph+22}" text-anchor="middle" class="vizChartAxis">${vEsc(lab)}</text>`).join('')}
+ ${s.yLabel?`<text x="${L+2}" y="${T-10}" text-anchor="start" class="vizChartAxisLab">${vEsc(s.yLabel)}</text>`:''}
+ ${s.xLabel?`<text x="${W-R}" y="${H-6}" text-anchor="end" class="vizChartAxisLab">${vEsc(s.xLabel)}</text>`:''}
+</svg></div>${s.note?`<p class="vizNote" dir="auto">${vEsc(s.note)}</p>`:''}`;
+}
 const vizRenderers={
  concept:s=>`<div class="vizPickWrap"><div class="vizCenter" dir="auto">${vEsc(s.center)}</div>
   <div class="vizNodes">${s.nodes.map(n=>`<button type="button" class="vizPick vizNode" data-detail="${vEsc(n[2]||n[1]||'')}" onclick="vizPick(this)" aria-pressed="false"><b dir="auto">${vEsc(n[0])}</b>${n[1]?`<span dir="auto">${vEsc(n[1])}</span>`:''}</button>`).join('')}</div>
@@ -347,7 +406,10 @@ const vizRenderers={
  kmap:s=>vizKmapInner(s),
  gates:s=>vizGatesInner(s),
  timing:s=>vizTimingInner(s),
- state:s=>vizStateInner(s)
+ state:s=>vizStateInner(s),
+ venn:s=>vizVennInner(s),
+ tree:s=>vizTreeInner(s),
+ chart:s=>vizChartInner(s)
 };
 function vizHTML(spec,id){
  if(!spec||!vizRenderers[spec.type])return '';
