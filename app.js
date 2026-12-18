@@ -60,6 +60,10 @@ function bookmark(id){return B("mark('"+id+"')",I('save'),'icon mark'+id+(S.save
 function mark(id){toggle('saved',id);document.querySelectorAll('.mark'+id).forEach(b=>b.outerHTML=bookmark(id));toast(S.saved.includes(id)?'Saved to bookmarks':'Bookmark removed');if(location.hash=='#saved')render()}
 function pdf(id,p=0,label=''){return '<a class="'+(p?'badge':'btn pdf')+'" href="pdf/'+id+'.pdf'+(p?'#page='+p+'" target="_blank" rel="noopener"':'" download="'+esc(sources[id][0].replace(/\.pptx$/,'.pdf').replace(/^2_Lec/,'Study_extract_2_Lec'))+'"')+'>'+(p?(label||'p. '+p):I('down')+' PDF')+'</a>'}
 
+const deckOf=id=>(typeof slideDecks!=='undefined'&&slideDecks[id])||null;
+const coverage=id=>{const d=deckOf(id);return d?{done:d.slides.length,total:d.total}:null};
+const coverageTag=id=>{const c=coverage(id);return c?tag('Slides explained '+c.done+' / '+c.total):''};
+const allResources=()=>typeof courseResources==='undefined'?[]:Object.entries(courseResources).flatMap(([i,rs])=>rs.map(r=>({...r,course:i})));
 function bar(){
  document.documentElement.classList.toggle('dark',!!S.dark);
  document.documentElement.dataset.lang=S.lang;
@@ -103,7 +107,7 @@ function home(){
 }
 function row(l,showCourse=false){
  return `<div class="row">${bookmark(l.id)}<div class="grow">
- ${meta(showCourse?subjects[l.id[0]][0]:'',esc(l.label),sources[l.id][1]+' pages',l.id==='2_3'?'Study extract':'',completed(l)?'<b class="done">Completed</b>':'')}
+ ${meta(showCourse?subjects[l.id[0]][0]:'',esc(l.label),sources[l.id][1]+' pages',l.id==='2_3'?'Study extract':'',completed(l)?'<b class="done">Completed</b>':'',coverage(l.id)?'Slides '+coverage(l.id).done+'/'+coverage(l.id).total+' explained':'')}
  <h3>${A('lesson/'+l.id,esc(l.title),'')}</h3></div>
  <div class="pair">${pdf(l.id)+A('lesson/'+l.id,'Read '+I('left'),'btn soft')}</div></div>`
 }
@@ -113,9 +117,46 @@ function subject(i){
  ${meta(n+' of '+a.length+' complete',qCount(i)+' questions')}
  <div class="pair">${A('quiz/'+i+'/practice',I('quiz')+' Practice','btn primary')+A('quiz/'+i+'/exam',I('clock')+' Exam')+A('cards/'+i,I('cards')+' Cards')+A('written/'+i,'Problems')}</div></div>${cover(i)}</div>
  ${head('Lessons',menu())}<div class="rows">${a.map(l=>row(l)).join('')}
- ${i==2?'<div class="row muted">'+I('clock')+'<div class="grow"><h3>Final lecture</h3></div>'+tag('Coming soon')+'</div>':''}</div>`+(i==1?resources():'')
+ ${i==2?'<div class="row muted">'+I('clock')+'<div class="grow"><h3>Final lecture</h3></div>'+tag('Coming soon')+'</div>':''}</div>`+resources(i)
 }
-function resources(){return head('Lab work & past papers')+'<div class="rows">'+extras.map(([id,t,b])=>`<div class="row">${I('doc')}<div class="grow"><h3>${t}</h3><p class="muted">${b}</p>${guides[id]?A('extra/'+id,'Study guide →','go'):A('quiz/1/'+id,'Practice questions →','go')}</div><div class="pair">${pdf(id,1,'View PDF')+pdf(id)}</div></div>`).join('')+'</div>'}
+function resources(i){
+ const rs=(typeof courseResources!=='undefined'&&courseResources[i])||[];
+ let rows=rs.map(r=>`<div class="row">${I('doc')}<div class="grow">${meta(esc(r.kind),r.pages?r.pages+' pages':'',r.problems?.length?r.problems.length+' problems':'')}<h3>${A('resource/'+r.id,esc(r.title),'')}</h3><p class="muted">${esc(r.summary)}</p></div><div class="pair">${A('resource/'+r.id,'Open '+I('left'),'btn soft')}</div></div>`).join('');
+ if(i==1)rows+=extras.map(([id,t,b])=>`<div class="row">${I('doc')}<div class="grow"><h3>${t}</h3><p class="muted">${b}</p>${guides[id]?A('extra/'+id,'Study guide →','go'):A('quiz/1/'+id,'Practice questions →','go')}</div><div class="pair">${pdf(id,1,'View PDF')+pdf(id)}</div></div>`).join('');
+ if(!rows)rows=`<div class="row muted">${I('clock')}<div class="grow"><h3>Labs & problems</h3><p class="muted">Coming with the ${subjects[i][0]} slide-by-slide PR.</p></div>${tag('Planned')}</div>`;
+ return head('Lab work, problems & past papers')+'<div class="rows">'+rows+'</div>'
+}
+function resourcePage(r){
+ const i=r.course;
+ return '<div class="quiz">'+crumb(A('subject/'+i,subjects[i][0],''),'Labs & problems')+
+ `<div class="titlebox"><div class="line"><h1>${esc(r.title)}</h1>${tag(esc(r.kind))}</div>${meta(r.pages?r.pages+' source pages':'',r.problems?.length?r.problems.length+' problems':'','Explanations are study explanations, not official solutions')}</div>`+
+ (r.visual&&typeof vizHTML!=='undefined'?vizHTML(r.visual,'res-'+r.id):'')+
+ wrap(pairText(r.summary,r.summaryAr||r.summary)+(r.objectives?.length?'<h3>Objectives</h3>'+items(r.objectives):''))+
+ (r.problems||[]).map((q,j)=>wrap('<div class="eyebrow">Problem '+(j+1)+'</div><div class="question" dir="auto">'+esc(q.q).replaceAll('\n','<br>')+'</div>'+(q.visual&&typeof vizHTML!=='undefined'?vizHTML(q.visual,'prob-'+r.id+'-'+j):'')+(q.hint?'<details><summary>Hint · تلميح</summary><p dir="rtl" lang="ar">'+tx(q.hint)+'</p></details>':'')+(q.explain?'<details><summary>Explanation · الشرح</summary><p dir="rtl" lang="ar">'+tx(q.explain)+'</p></details>':''),'block')).join('')+
+ '<div class="pair spaced">'+A('subject/'+i,'Back to course')+'</div></div>'
+}
+function slidesPage(l){
+ const d=deckOf(l.id),i=l.id[0],c=coverage(l.id);
+ let nav=d.slides.map(sl=>`<a href="#slides/${l.id}/${sl.n-1}" data-section="${sl.n-1}"><span>${sl.n}</span>${esc(sl.title)}</a>`).join('');
+ return crumb(A('subject/'+i,subjects[i][0],''),A('lesson/'+l.id,esc(l.label),''),'Slide by slide')+
+ `<div class="titlebox"><div class="line"><h1>${esc(l.title)}</h1>${coverageTag(l.id)}</div>
+ <p class="muted">Every slide explained in detail · <span dir="rtl" lang="ar">شرح كل سلايد بالتفصيل، من غير ما نعدي أي سلايد</span> · Detailed explanations in Egyptian Arabic, terms in English as they appear in exams.</p>
+ <div class="coverage">${track(pct(c.done,c.total))}<span>Explained <b>${c.done} of ${c.total}</b> slides</span></div>
+ <div class="pair">${A('lesson/'+l.id,'Lesson summary','btn soft')+pdf(l.id,1,'View PDF ↗')+pdf(l.id)}</div></div>
+ <div class="reading"><aside class="toc"><div>Slides · ${c.done}/${c.total}</div>${nav}</aside>
+ <dialog id="outline" aria-label="Slides"><div class="line"><b>Slides · ${c.done}/${c.total}</b><button onclick="this.closest('dialog').close()">Close</button></div>${nav}</dialog>
+ <article><div class="readerbar">${B("document.getElementById('outline').showModal()",I('list'),'outlineBtn','Slide contents')}<span class="muted">Slide-by-slide · ${c.done}/${c.total}</span><div class="fontbar">${B('textSize(-1)','A−','','Smaller text')+B('textSize(1)','A+','','Larger text')}</div></div>
+ ${d.slides.map(sl=>`<section id="s${sl.n-1}"><div class="line"><div class="eyebrow">Slide ${sl.n} / ${d.total} &nbsp;·&nbsp; ${esc(sl.title)}</div>${pdf(l.id,sl.n)}</div>
+ <p class="slideGoal" lang="en"><b>Goal:</b> ${esc(sl.goal)}</p>
+ ${sl.visual&&typeof vizHTML!=='undefined'?vizHTML(sl.visual,'s'+sl.n):''}
+ <div dir="rtl" lang="ar" class="arText"><p>${tx(sl.explain)}</p></div>
+ ${sl.example?(/\n|;|\{|#include/.test(sl.example)?'<pre><code>'+esc(sl.example)+'</code></pre>':'<p dir="auto" class="exampleText"><b>Example:</b> '+tx(sl.example)+'</p>'):''}
+ ${sl.mistake?'<div class="warn slideWarn"><h3>Common mistake · <span dir="rtl" lang="ar">غلطة شائعة</span></h3><p dir="rtl" lang="ar">'+tx(sl.mistake)+'</p></div>':''}
+ ${sl.check?'<details class="checkQ"><summary>Check yourself · <span dir="rtl" lang="ar">اختبر نفسك</span></summary><p dir="auto">'+tx(sl.check.q)+'</p>'+(sl.check.hint?'<details><summary>Hint · تلميح</summary><p dir="rtl" lang="ar">'+tx(sl.check.hint)+'</p></details>':'')+'<details><summary>Answer · الإجابة</summary><p dir="rtl" lang="ar">'+tx(sl.check.answer)+'</p></details></details>':''}
+ <div class="pair spaced">${sl.n>1?A('slides/'+l.id+'/'+(sl.n-2),'← Slide '+(sl.n-1),'btn soft'):''}${sl.n<d.total?A('slides/'+l.id+'/'+sl.n,'Slide '+(sl.n+1)+' →','btn soft'):A('lesson/'+l.id,'Back to lesson','btn primary')}</div>
+ </section>`).join('')}
+ </article></div>`
+}
 const items=(xs,ar=false,el='ol')=>'<'+el+'>'+xs.map(x=>'<li>'+(ar?tx(x):esc(x))+'</li>').join('')+'</'+el+'>';
 function problem(l){
  const a=arMap[l.id];
@@ -130,6 +171,7 @@ function lesson(l){
  <div class="pair">${A('quiz/'+l.id+'/practice',I('quiz')+' Practice','btn primary')+A('cards/'+l.id,I('cards')+' Cards')+pdf(l.id,1,'View PDF ↗')+pdf(l.id)}${sources[l.id][0].endsWith('.pptx')?'<a class="btn" download href="pdf/'+l.id+'.pptx">PPTX</a>':''}</div>
  ${l.id==='2_3'?'<p class="muted">Study extract · PDF pages 1–17. Practical reconnaissance examples are omitted.</p>':''}
  ${l.id==='2_0'?'<p><a class="go" target="_blank" rel="noopener" href="https://csrc.nist.gov/pubs/fips/197/final">Correction to p. 7 · NIST FIPS 197 ↗</a></p>':''}</div>
+ ${coverage(l.id)?`<div class="coverageBanner">${I('list')}<div class="grow"><h3>Slide by slide · <span dir="rtl" lang="ar">شرح كل سلايد بالتفصيل</span></h3><p class="muted">Explained ${coverage(l.id).done} of ${coverage(l.id).total} slides — none skipped.</p>${track(pct(coverage(l.id).done,coverage(l.id).total))}</div>${A('slides/'+l.id,'Open slides '+I('left'),'btn primary')}</div>`:''}
  <div class="reading"><aside class="toc"><div>In this lesson</div>${nav}</aside>
  <dialog id="outline" aria-label="In this lesson"><div class="line"><b>In this lesson</b><button onclick="this.closest('dialog').close()">Close</button></div>${nav}</dialog>
  <article><div class="readerbar">${B("document.getElementById('outline').showModal()",I('list'),'outlineBtn','Lesson contents')}${menu()}<div class="fontbar">${B('textSize(-1)','A−','','Smaller text')+B('textSize(1)','A+','','Larger text')}</div></div>
@@ -366,6 +408,8 @@ function search(){
  if(j>=0||[l,ar].some(x=>normalize(x.title+' '+x.en+' '+x.label+' '+x.intro).includes(term)))a.push(A('lesson/'+l.id+(j>=0?'/'+j:''),esc(l.title)+'<small>'+subjects[l.id[0]][0]+' · '+esc(l.sections[j]?.t||l.en)+'</small>',''))
  }
  if(term)for(const [id,t,b] of extras)if(normalize(t+' '+b).includes(term))a.push(A(guides[id]?'extra/'+id:'quiz/1/'+id,t,''));
+ if(term)for(const r of allResources())if(normalize(r.title+' '+(r.titleAr||'')+' '+r.summary).includes(term))a.push(A('resource/'+r.id,esc(r.title)+'<small>'+subjects[r.course][0]+' · '+esc(r.kind)+'</small>',''));
+ if(term)for(const l of topics){const d=deckOf(l.id);if(!d)continue;const sl=d.slides.find(x=>normalize(x.title+' '+x.goal+' '+x.explain).includes(term));if(sl)a.push(A('slides/'+l.id+'/'+(sl.n-1),esc(l.title)+'<small>Slide '+sl.n+' · '+esc(sl.title)+'</small>',''))}
  $('#matches').innerHTML=a.join('')||'<p class="spaced">Try a shorter term in English or Arabic.</p>'
 }
 function findOpen(){$('#search input').value='';search();dialog.showModal();$('#search input').focus()}
@@ -409,11 +453,11 @@ main.addEventListener('click',e=>{
 function render(){
  clearInterval(clock);dialog.close();
  let [route,k,t]=location.hash.slice(1).split('/');route=route||'home';sub=(byId[k]||/^[0-5]$/.test(k))?k:'all';
- if(route==='lesson'&&readerId&&readerId===k&&/^\d+$/.test(t)){
+ if((route==='lesson'||route==='slides')&&readerId&&readerId===route+':'+k&&/^\d+$/.test(t)){
    goSection(Number(t));return
  }
  readerId='';lastIndex=-1;
- let active=['lesson','subject','extra'].includes(route)?'home':route==='written'?'quiz':route;
+ let active=['lesson','subject','extra','slides','resource'].includes(route)?'home':route==='written'?'quiz':route;
  $('#nav').innerHTML=['Courses','Practice','Flashcards','Saved','Progress'].map((name,i)=>{let s=['home','quiz','cards','saved','progress'][i];return A(s,name,active==s?'active':'')}).join('');
  bar();scrollTo(0,0);
  document.documentElement.style.setProperty('--size',(S.size||17)+'px');
@@ -422,13 +466,21 @@ function render(){
  else if(route==='lesson'&&byId[k]){
  let dest=t==='resume'?S.pos[k]:Number(t);
  main.innerHTML=lesson(byId[k]);lab(k);$('textarea').oninput=e=>{S.notes[k]=e.target.value;save()};
- readerId=k;
+ readerId='lesson:'+k;
  if(Number.isInteger(dest)){
   const hash=location.hash;goSection(dest);
   document.fonts.ready.then(()=>{if(location.hash===hash)goSection(dest)})
  }
  trackReading();
  }
+ else if(route==='slides'&&byId[k]&&deckOf(k)){
+ let dest=Number(t);
+ main.innerHTML=slidesPage(byId[k]);
+ readerId='slides:'+k;
+ if(Number.isInteger(dest)){const hash=location.hash;goSection(dest);document.fonts.ready.then(()=>{if(location.hash===hash)goSection(dest)})}
+ trackReading();
+ }
+ else if(route==='resource'&&allResources().find(r=>r.id===k))main.innerHTML=resourcePage(allResources().find(r=>r.id===k));
  else if(route==='saved'){let a=topics.filter(l=>S.saved.includes(l.id));main.innerHTML=crumb('Saved')+head('Saved lessons')+(a.length?'<div class="rows">'+a.map(l=>row(l,true)).join('')+'</div>':empty('Bookmark a lesson to find it here.'))}
  else if(route==='progress')main.innerHTML=progress();
  else if(route==='cards')flash(true);
@@ -437,7 +489,8 @@ function render(){
  else if(route==='quiz'){
  mode=t==='exam'?'exam':'practice';source=['wrong','1_6','1_7'].includes(t)?t:'all';count=byId[k]?'all':'10';refreshQ();
  if(sessionStorage.getItem('sharhQuizEN'))main.insertAdjacentHTML('afterbegin',wrap('<div class="line">Unfinished session'+B('resumeQuiz()','Resume','primary')+B("sessionStorage.removeItem(\'sharhQuizEN\');refreshQ()",'Dismiss')+'</div>','spaced'))
- }else main.innerHTML=home()
+ }else main.innerHTML=home();
+ if(typeof vizInit!=='undefined')vizInit()
 }
 function resumeQuiz(){run=JSON.parse(sessionStorage.getItem('sharhQuizEN'));({sub,mode,source}=run);showQ()}
 window.onhashchange=render;render()
