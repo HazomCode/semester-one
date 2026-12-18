@@ -191,8 +191,13 @@ const vizRenderers={
  schema:s=>`<div class="vizPickWrap"><div class="vizSchema">${(s.tables||[]).map(t=>`
    <div class="vizSchemaTable" role="group" aria-label="Table ${vEsc(t.name)}">
     <div class="vizSchemaName" dir="ltr">${vEsc(t.name)}</div>
-    ${(t.cols||[]).map(c=>{
-      const col=typeof c==='string'?{n:c}:c;
+    ${(t.cols||t.attrs||[]).map(c=>{
+      let col=typeof c==='string'?{n:c}:c;
+      if(typeof c==='string'){
+       const m=c.match(/^(.*?)\s+—\s+(PK|FK)(?:\s*->\s*(.+))?$/);
+       if(m)col={n:m[1],pk:m[2]==='PK',fk:m[2]==='FK',ref:m[3]};
+      }
+      if((t.pk||[]).includes(col.n))col={...col,pk:true};
       const badges=[col.pk?'PK':null,col.fk?'FK':null].filter(Boolean);
       const detail=col.detail||col.n+(col.pk?' — primary key':'')+(col.fk?' — foreign key'+(col.ref?' → '+col.ref:''):'')+(col.type?' · '+col.type:'');
       return `<button type="button" class="vizPick vizSchemaCol${col.pk?' pk':''}${col.fk?' fk':''}" data-detail="${vEsc(detail)}" onclick="vizPick(this)" aria-pressed="false">

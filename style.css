@@ -209,7 +209,7 @@ footer.wrap{padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px}
 .dark .vizEntityName{color:#112820}
 .vizWeakTag{font:700 10.5px Arial;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#ffffff33}
 .vizAttrs{display:flex;flex-wrap:wrap;gap:6px;padding:11px}
-.vizAttr{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);font:13px Consolas,monospace;color:var(--copy)}
+.vizAttr{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);font:13px Consolas,monospace;color:var(--copy)}
 .vizAttr i{font:700 10px Arial;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--a)}
 .vizAttr.key{border-color:var(--a);background:var(--soft);color:var(--ink);font-weight:700}
 .vizAttr.key span{text-decoration:underline;text-underline-offset:3px}

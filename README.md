@@ -31,6 +31,16 @@ Lecture 3 Stacks (`0_0`) 123/123, Lecture 4 Queues (`0_2`) 103/103,
 Lecture 5 Trees (`0_1`) 59/59 — 525 slides explained in the course.
 Deck errors found along the way (broken code, wrong trace steps, missing
 guards) are flagged in place with corrected C++, never silently copied.
+Database Systems is now complete too: Ch.1 Parts 1–2 (`1_12` 42/42,
+`1_11` 24/24), Ch.2 Parts 1–2 (`1_8` 51/51, `1_3` 35/35), Ch.3 ER model
+(`1_10` 50/50), relational algebra (`1_2` 62/62), normalization
+(`1_1` 44/44) and Ch.6 basic SQL (`1_9` 29/29) — 337 slides. SQL
+examples were verified in SQLite (dialect differences noted), relational
+algebra result sets and normalization closures/keys hand-verified, and
+deck errors (wrong cardinalities, impossible dates, broken formulas)
+flagged in place. Note: the Drive folder also contains an advanced-SQL
+deck (Ch.7, 47 pp.) that has no lesson on the site yet; adding it needs
+its PDF hosted in `pdf/` first.
 
 ## Visualization layer
 
@@ -41,12 +51,17 @@ Slides that need visualizing carry a `visual` spec in `slides.js`, rendered by
 traces (current line + memory/array state per step), class/object diagrams
 (public/private compartments, allowed/blocked access), two-panel comparisons,
 flow/concept maps, array grids with pointer markers, code anatomy, tables and
-bars. Only slides where a visual teaches the point get one — title/agenda/
+bars, plus ER diagrams (entities/attributes/relationships with cardinality
+and participation), schema tables (PK/FK badges), and relation/result
+tables inside steppers (relational-algebra and SQL traces). Arrow labels
+sit on pills placed by collision avoidance so they never cover cells or
+each other (audited at every stepper step, desktop + mobile). Only slides where a visual teaches the point get one — title/agenda/
 recap and definition-only slides stay text-only. In the pilot, 66 of 92 slides
 have a visual (16 of them step-through interactives); a few lab/midterm
 problems carry one too. Lectures 2–5 add 193 visuals (57 step-through
 traces: linked-list insert/delete, stack conversion/evaluation, circular
-queue wrap-around, tree traversals). Single-zone memory diagrams flow in a
+queue wrap-around, tree traversals). Database adds 187 visuals (27 ER
+diagrams, 29 steppers, 13 schema tables) on the slides that need them. Single-zone memory diagrams flow in a
 wrapping row so node arrows stay short. Future per-course PRs reuse the
 same spec types.
 
@@ -55,8 +70,10 @@ same spec types.
 `courseResources` in `slides.js` maps a course index (`0`–`5`) to resources
 `{id, kind, title, titleAr, pages, summary, summaryAr, objectives, problems}`.
 Each problem has a hint and an explanation; explanations are study
-explanations, not official solutions. Data Structures labs/sheet/midterm are
-populated; other courses fill in with their slide-by-slide PRs.
+explanations, not official solutions. Data Structures labs/sheet/midterm are populated, and Database adds its
+Drive labs (1, 2/section, 3, 4, 6, 7, 8), the 55-question SQL practice
+set and a CompanyDB schema walkthrough (129 problems); other courses
+fill in with their slide-by-slide PRs.
 
 ## Roadmap (staged PRs)
 
