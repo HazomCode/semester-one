@@ -116,7 +116,10 @@ footer{flex-wrap:wrap;gap:14px}
 .practicalHero{display:flex;gap:28px;align-items:flex-start;position:relative;overflow:hidden}
 .mascotPair{display:flex;gap:18px;flex:none;align-items:flex-start}
 .probTop{display:flex;gap:22px;align-items:flex-start}
-.practicalHero h1{font-family:Kufi,Arab,serif;font-size:clamp(26px,3.4vw,38px);letter-spacing:0;margin:6px 0 10px}
+.practicalHero h1{font-family:Kufi,Arab,serif;font-size:clamp(26px,3.4vw,38px);letter-spacing:0;
+ line-height:1.4;margin:6px 0 10px;text-wrap:balance}
+.practicalHero .heroLine{display:block}
+.practicalHero h1 bdi{unicode-bidi:isolate}
 .practicalHero p{color:var(--copy);font-family:Arab,Arial;line-height:1.9;max-width:640px}
 .anya{margin:0;flex:none;width:190px;text-align:center}
 .anya img{width:190px;height:190px;object-fit:cover;border-radius:20px;border:3px solid #f3c6d3;

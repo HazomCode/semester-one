@@ -1254,7 +1254,8 @@ function renderList(main, helpers) {
     '<section class="practicalHero panel"><div class="mascotPair">' + anyaHTML(solved, total) +
     umaruHTML('وأنا أومارو، هقعد معاك في كل مسألة وأوريك الجداول وهي بتتغير.', 'hero') + '</div>' +
     '<div class="grow"><div class="eyebrow">Database · Practical · العملي</div>' +
-    '<h1 dir="rtl" lang="ar">عملي الداتا بيز — اكتب SQL وشغّله هنا</h1>' +
+    '<h1 dir="rtl" lang="ar"><span class="heroLine">عملي الداتا بيز</span>' +
+    '<span class="heroLine">اكتب <bdi dir="ltr">SQL</bdi> وشغّله هنا</span></h1>' +
     '<p dir="rtl" lang="ar">مسائل بنفس سطمبة الامتحان وشيت المراجعة (DDL و DML و Transactions) على SQL Server. ' +
     'اكتب الكود، دوس «شغّل»، وبعدين «تحقق» عشان تعرف حلك صح ولا لأ. تقدمك بيتحفظ في المتصفح.</p>' +
     '<div class="countdown" dir="rtl" lang="ar"><span class="liveDot" aria-hidden="true"></span>' +

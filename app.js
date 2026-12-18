@@ -124,7 +124,7 @@ function practicalBanner(){
  const open=practicalOpen();
  return `<a href="#practical" class="practicalBanner${open?'':' expired'}">
  <span class="tile" style="--tint:#e3edf8;--tone:#285782">${I('db')}</span>
- <span class="grow"><b dir="rtl" lang="ar">عملي الداتا بيز — اكتب SQL وشغّله هنا</b>
+ <span class="grow"><b dir="rtl" lang="ar">عملي الداتا بيز — اكتب <bdi dir="ltr">SQL</bdi> وشغّله هنا</b>
  <small dir="rtl" lang="ar">${open?'مسائل بنفس سطمبة الامتحان، بمحرر وتشغيل وتحقق فوري':'المدة خلصت، بالتوفيق في الامتحان'}</small></span>
  <span class="badge" dir="rtl" lang="ar">${open?'فاضل <span data-practical-countdown>'+practicalCountdownText()+'</span>':'انتهت'}</span></a>`
 }
@@ -516,7 +516,7 @@ function practicalPage(sub){
  practicalLoading=true;
  main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">بنجهّز العملي…</h3><p class="muted" dir="rtl" lang="ar">بنحمّل المسائل ومحرر SQL، ثواني</p></div>'+tag('Loading')+'</div>';
  const script=document.createElement('script');
- script.src='practical.js?v=imgstatic1';
+ script.src='practical.js?v=heading1';
  script.onload=()=>{practicalLoading=false;if(location.hash.startsWith('#practical'))render()};
  script.onerror=()=>{practicalLoading=false;
   main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">التحميل فشل</h3><p class="muted" dir="rtl" lang="ar">اتأكد من النت وحاول تاني</p></div><div class="pair"><button class="btn primary" onclick="render()">Retry</button></div></div>'};
