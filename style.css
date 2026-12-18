@@ -117,12 +117,11 @@ footer{flex-wrap:wrap;gap:14px}
 .practicalHero p{color:var(--copy);font-family:Arab,Arial;line-height:1.9;max-width:640px}
 .anya{margin:0;flex:none;width:190px;text-align:center}
 .anya img{width:190px;height:190px;object-fit:cover;border-radius:20px;border:3px solid #f3c6d3;
- box-shadow:0 10px 26px #d98aa333;animation:anyaFloat 4.5s ease-in-out infinite}
+ box-shadow:0 10px 26px #d98aa333}
 .anya figcaption{margin-top:10px;background:var(--soft);color:var(--a);border-radius:12px;
  padding:8px 12px;font-family:Arab,Arial;font-size:14px;line-height:1.7;position:relative}
 .anya figcaption:before{content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(45deg);
  width:14px;height:14px;background:var(--soft)}
-@keyframes anyaFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .countdown{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:var(--soft);color:var(--a);
  border-radius:999px;padding:7px 16px;font-family:Arab,Arial;font-weight:700}
 .countdown b{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
@@ -198,6 +197,56 @@ footer{flex-wrap:wrap;gap:14px}
 .confettiBit{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;z-index:3;pointer-events:none;
  animation:confettiFall 1.9s ease-in forwards}
 @keyframes confettiFall{to{transform:translateY(560px) rotate(640deg);opacity:0}}
+
+/* Practical live visualization + static anime images (never animated) */
+.anya img,.umaru img{animation:none!important;transform:none!important;transition:none!important}
+.anya img:hover,.umaru img:hover{transform:none!important}
+.sessionNote{font-family:Arab,Arial;line-height:1.85;color:var(--sub);margin:14px 0 0;font-size:14.5px}
+.dbViz{margin-top:22px;border:1.5px solid var(--line);border-radius:16px;padding:18px;background:var(--hover)}
+.dark .dbViz{background:#16211d}
+.dbVizHead{display:flex;gap:18px;align-items:center;margin-bottom:8px}
+.dbVizHead h3{font-family:Kufi,Arab,serif;margin:0 0 6px;font-size:20px}
+.dbVizHead p{font-family:Arab,Arial;line-height:1.8;margin:0}
+.umaru{margin:0;flex:none;width:128px;text-align:center}
+.umaru img{width:128px;height:127px;object-fit:cover;border-radius:18px;border:3px solid #f5c48a;box-shadow:0 8px 22px #d98a3333}
+.umaru figcaption{margin-top:9px;background:var(--soft);color:var(--a);border-radius:12px;padding:8px 10px;
+ font-family:Arab,Arial;font-size:13.5px;line-height:1.7}
+.whatHappened{font-family:Arab,Arial;line-height:1.85;background:var(--soft);color:var(--copy);
+ border-radius:12px;padding:12px 18px;margin:12px 0}
+.whatHappened ul{margin:6px 0 2px;padding-inline-start:20px}
+.dbCards{display:grid;gap:16px;margin-top:12px}
+.dbCard{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.dbCard.tableNew{border-color:#3e9d86;box-shadow:0 0 0 3px #3e9d8633}
+.dbCard.tableDropped{opacity:.65;border-style:dashed}
+.dbCardHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dbCardHead .muted{font-family:Arab,Arial;font-size:13.5px}
+.dbTableName{font:700 17px Consolas,monospace;color:var(--a);direction:ltr}
+.dbCard .sqlTableWrap{margin-top:10px}
+.colType{display:block;font:11px Consolas,monospace;color:var(--sub);font-weight:400}
+.colBadge{display:inline-block;font:700 10.5px Consolas,monospace;background:var(--hover);color:var(--sub);
+ border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin:3px 3px 0 0;white-space:nowrap}
+.colBadge.pk{background:#f7e3b8;color:#7a5410;border-color:#e5c07b}
+.colBadge.fk{background:#dbe9f7;color:#285782;border-color:#b9d4e8}
+.colBadge.newCol{background:#d9f2e4;color:#14532d;border-color:#7fc79b;font-family:Arab,Arial}
+.colBadge.droppedBadge{background:#fbecec;color:#7c2329;border-color:#e5a3a8;font-family:Arab,Arial}
+.dark .colBadge.pk{background:#3d3117;color:#f2d492}.dark .colBadge.fk{background:#1d3042;color:#a9cdec}
+.dark .colBadge.newCol{background:#17352a;color:#b9f0d2}.dark .colBadge.droppedBadge{background:#3a2023;color:#ffc9c8}
+.sqlTable tbody tr.rowNew td{background:#dcf5e6!important;animation:rowPulse 1.6s ease}
+.sqlTable tbody tr.rowUpdated td{background:#fdf0d3!important}
+.sqlTable td.cellChanged{background:#f7dc9a!important;font-weight:700}
+.sqlTable tbody tr.rowDeleted td{background:#fbecec!important;color:#9a4a50;text-decoration:line-through}
+.dark .sqlTable tbody tr.rowNew td{background:#17352a!important}
+.dark .sqlTable tbody tr.rowUpdated td{background:#38301c!important}
+.dark .sqlTable td.cellChanged{background:#5a4a1e!important}
+.dark .sqlTable tbody tr.rowDeleted td{background:#3a2023!important;color:#d99}
+@keyframes rowPulse{0%{background:#9fe3bb}100%{background:#dcf5e6}}
+.gutter span.errLine{background:#c0392b;color:#fff;font-weight:700;border-radius:4px}
+@media(max-width:690px){
+ .dbViz{padding:14px}
+ .dbVizHead{flex-direction:column;text-align:center}
+ .umaru{width:118px}.umaru img{width:118px;height:117px}
+}
+
 @media(max-width:870px){
  .navBadge{display:none}
  nav{gap:13px}
