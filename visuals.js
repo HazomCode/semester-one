@@ -1,7 +1,8 @@
 // Visualization layer: original, data-driven diagrams + interactives.
 // A slide/problem carries a `visual` spec; vizHTML(spec, id) renders it.
 // Types: concept | flow | compare | table | bars | class | memory |
-//        stepper | array | anatomy. No libraries, works offline,
+//        stepper | array | anatomy | er | schema | kmap | gates |
+//        timing | state. No libraries, works offline,
 // light/dark via CSS variables, labels are real text (accessible).
 'use strict';
 const vizSpecs={},vizState={};
@@ -9,7 +10,7 @@ const vEsc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').repla
 // Memory cells are tuples [id,label,value,address?,kind?]; arrows [from,to,label?]
 function vizCells(zones,arrows,highlight){
  const hl=new Set(highlight||[]);
- return `<div class="vizMem" data-arrows='${vEsc(JSON.stringify(arrows||[]))}'>
+ return `<div class="vizMem${(zones||[]).length===1?' single':''}" data-arrows='${vEsc(JSON.stringify(arrows||[]))}'>
  <svg class="vizArrows" aria-hidden="true"><defs><marker id="vizHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="vizHeadPath"/></marker></defs></svg>
  ${(zones||[]).map(z=>`<div class="vizZone"><div class="vizZoneName">${vEsc(z.name)}</div>${(z.cells||[]).map(c=>`
   <button type="button" class="vizCell ${c[4]||''}${hl.has(c[0])?' lit':''}" data-cell="${vEsc(c[0])}" onclick="vizCellTap(this)" aria-label="${vEsc(c[1])} = ${vEsc(c[2])}${c[3]?', address '+vEsc(c[3]):''}">
@@ -25,9 +26,17 @@ function vizDrawArrows(scope){
   let arrows=[];try{arrows=JSON.parse(mem.dataset.arrows||'[]')}catch{return}
   const box=mem.getBoundingClientRect();
   svg.setAttribute('viewBox',`0 0 ${Math.max(box.width,1)} ${Math.max(box.height,1)}`);
-  svg.querySelectorAll('.vizArrow,.vizArrowLabel').forEach(n=>n.remove());
+  svg.querySelectorAll('.vizArrow,.vizArrowLabel,.vizArrowLabelBg').forEach(n=>n.remove());
   const NS='http://www.w3.org/2000/svg';
-  arrows.forEach(([from,to,label])=>{
+  // Cell rects (in svg coords) so labels can avoid covering boxes.
+  const cellRects=[...mem.querySelectorAll('.vizCell')].map(c=>{
+   const r=c.getBoundingClientRect();
+   return {x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height};
+  });
+  const placed=[]; // label rects already positioned
+  const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*
+                       Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+  arrows.forEach(([from,to,label],ai)=>{
    const a=mem.querySelector(`[data-cell="${CSS.escape(from)}"]`),b=mem.querySelector(`[data-cell="${CSS.escape(to)}"]`);
    if(!a||!b)return;
    const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
@@ -36,18 +45,44 @@ function vizDrawArrows(scope){
    const dir=(rb.left+rb.width/2)>=(ra.left+ra.width/2)?1:-1;
    const x1=(dir>0?ra.right:ra.left)-box.left;
    const x2=(dir>0?rb.left:rb.right)-box.left;
-   const bend=Math.max(22,Math.abs(x2-x1)/2);
+   const bend=Math.max(26,Math.abs(x2-x1)/2);
    const p=document.createElementNS(NS,'path');
    p.setAttribute('d',`M${x1} ${y1} C ${x1+bend*dir} ${y1}, ${x2-bend*dir} ${y2}, ${x2-3*dir} ${y2}`);
    p.setAttribute('class','vizArrow');p.dataset.from=from;p.dataset.to=to;
    p.setAttribute('marker-end','url(#vizHead)');
    svg.appendChild(p);
    if(label){
+    // Shorten very long labels; full meaning stays in the step note.
+    const text=label.length>14?label.replace(/->next$/,'→').replace(/next$/,'→'):label;
     const t=document.createElementNS(NS,'text');
-    t.setAttribute('x',(x1+x2)/2);t.setAttribute('y',Math.min(y1,y2)-7);
     t.setAttribute('class','vizArrowLabel');t.setAttribute('text-anchor','middle');
-    t.dataset.from=from;t.dataset.to=to;t.textContent=label;
+    t.dataset.from=from;t.dataset.to=to;t.textContent=text;
     svg.appendChild(t);
+    const bb=t.getBBox(),w=bb.width+14,h=bb.height+8;
+    // Anchor near the curve midpoint, then search offsets for a spot that
+    // overlaps neither cells nor previously placed labels.
+    const mx=(x1+x2)/2,my=(y1+y2)/2;
+    let best=null;
+    for(const dy of [-16,22,-34,40,-52,58,-70,76,-92,98]){
+     for(const dx of [0,-40,40,-80,80,-130,130,-190,190,-260,260,-340,340]){
+      const cand={x:mx+dx-w/2,y:my+dy-h/2,w,h};
+      let score=Math.abs(dy)*2+Math.abs(dx);
+      for(const r of cellRects)score+=overlap(cand,r)*20;
+      for(const r of placed)score+=overlap(cand,r)*40;
+      if(cand.x<2)score+=(2-cand.x)*6;
+      if(cand.x+w>box.width-2)score+=(cand.x+w-box.width+2)*6;
+      if(!best||score<best.score)best={...cand,score};
+     }
+    }
+    placed.push(best);
+    const bg=document.createElementNS(NS,'rect');
+    bg.setAttribute('x',best.x);bg.setAttribute('y',best.y);
+    bg.setAttribute('width',w);bg.setAttribute('height',h);bg.setAttribute('rx',h/2);
+    bg.setAttribute('class','vizArrowLabelBg');bg.dataset.from=from;bg.dataset.to=to;
+    svg.insertBefore(bg,t);
+    t.setAttribute('x',best.x+w/2);
+    t.setAttribute('y',best.y+h/2);
+    t.setAttribute('dominant-baseline','central');
    }
   });
  });
@@ -56,10 +91,10 @@ function vizCellTap(btn){
  const mem=btn.closest('.vizMem'),id=btn.dataset.cell;
  const was=btn.classList.contains('lit');
  mem.querySelectorAll('.vizCell').forEach(c=>c.classList.remove('lit'));
- mem.querySelectorAll('.vizArrow,.vizArrowLabel').forEach(p=>p.classList.remove('lit'));
+ mem.querySelectorAll('.vizArrow,.vizArrowLabel,.vizArrowLabelBg').forEach(p=>p.classList.remove('lit'));
  if(was)return;
  btn.classList.add('lit');
- mem.querySelectorAll('.vizArrow,.vizArrowLabel').forEach(p=>{
+ mem.querySelectorAll('.vizArrow,.vizArrowLabel,.vizArrowLabelBg').forEach(p=>{
   if(p.dataset.from===id||p.dataset.to===id){
    p.classList.add('lit');
    const other=p.dataset.from===id?p.dataset.to:p.dataset.from;
@@ -74,12 +109,21 @@ function vizPick(btn){
  const out=wrap.querySelector('.vizDetail');
  if(out&&btn.dataset.detail)out.innerHTML=btn.dataset.detail;
 }
+// Relation/result table: {name?,cols,rows,hlRows?,hlCols?,dimRows?}
+function vizTableInner(t){
+ const hlR=new Set(t.hlRows||[]),hlC=new Set(t.hlCols||[]),dim=new Set(t.dimRows||[]);
+ return `<div class="vizRelTable">${t.name?`<div class="vizRelName" dir="ltr">${vEsc(t.name)}</div>`:''}
+ <div class="vizTableWrap"><table class="vizTable vizData"><thead><tr>${t.cols.map((c,j)=>`<th dir="auto" class="${hlC.has(j)?'hl':''}">${vEsc(c)}</th>`).join('')}</tr></thead>
+ <tbody>${t.rows.map((r,i)=>`<tr class="${hlR.has(i)?'hl':''}${dim.has(i)?' dim':''}">${r.map((c,j)=>`<td dir="auto" class="${hlC.has(j)?'hl':''}">${vEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
 function vizStepperHTML(id){
- const spec=vizSpecs[id],i=vizState[id]||0,step=spec.steps[i];
+ const spec=vizSpecs[id],i=Math.min(vizState[id]||0,spec.steps.length-1),step=spec.steps[i];vizState[id]=i;
  const code=spec.code.map((line,j)=>`<span class="vizCodeLine${j===step.line?' current':''}">${vEsc(line)||' '}</span>`).join('');
  return `<div class="vizStepCode" dir="ltr" aria-label="Code being traced">${code}</div>
  ${step.zones?vizCells(step.zones,step.arrows,step.highlight):''}
  ${step.array?vizArrayInner(step.array):''}
+ ${step.table?vizTableInner(step.table):''}
+ ${step.tables?step.tables.map(vizTableInner).join(''):''}
  <p class="vizStepNote" dir="rtl" lang="ar" aria-live="polite">${vEsc(step.note||'')}</p>
  ${step.output?`<div class="vizOutput" dir="ltr">output&nbsp; <b>${vEsc(step.output)}</b></div>`:''}
  <div class="vizControls">
@@ -110,6 +154,117 @@ function vizArrayInner(a){
  ${(a.exprs||[]).length?`<div class="vizExprs" dir="ltr">${a.exprs.map(e=>`<code>${vEsc(e)}</code>`).join('')}</div>`:''}
  <p class="vizDetail" dir="ltr" aria-live="polite">${vEsc(a.detail||'Tap a cell · دوس على أي خانة')}</p></div>`;
 }
+
+// --- Logic Design components: K-map, gates, timing, state ---
+const vizGroupColors=['#0e7c66','#b45309','#6d28d9','#be185d','#0369a1','#a16207'];
+function vizKmapInner(s){
+ const groups=s.groups||[];
+ const cellGroups={};
+ groups.forEach((g,gi)=>(g.cells||[]).forEach(([r,c])=>{(cellGroups[r+','+c]=cellGroups[r+','+c]||[]).push(gi)}));
+ const head=`<tr><th class="vizKCorner" dir="ltr">${vEsc(s.rowVar||'')}\\${vEsc(s.colVars||'')}</th>${(s.colLabels||[]).map(c=>`<th dir="ltr">${vEsc(c)}</th>`).join('')}</tr>`;
+ const body=(s.cells||[]).map((row,r)=>`<tr><th dir="ltr">${vEsc((s.rowLabels||[])[r]??r)}</th>${row.map((v,c)=>{
+  const gs=cellGroups[r+','+c]||[];
+  const shadows=gs.map((gi,k)=>`inset 0 0 0 ${3+k*3}px ${vizGroupColors[gi%6]}`).join(',');
+  const detail=`${s.rowVar||'row'}=${(s.rowLabels||[])[r]??r} · ${s.colVars||'col'}=${(s.colLabels||[])[c]??c} → ${v}${gs.length?' · group: '+gs.map(gi=>groups[gi].label).join(' + '):''}`;
+  return `<td><button type="button" class="vizPick vizKCell v${v==='d'?'d':v}${gs.length?' grouped':''}" ${shadows?`style="box-shadow:${shadows}"`:''} data-detail="${vEsc(detail)}" onclick="vizPick(this)" aria-pressed="false" aria-label="${vEsc(detail)}">${vEsc(v)}</button></td>`;
+ }).join('')}</tr>`).join('');
+ const legend=groups.length?`<div class="vizKLegend">${groups.map((g,gi)=>`<span class="vizKPill" style="border-color:${vizGroupColors[gi%6]};color:${vizGroupColors[gi%6]}" dir="ltr">${vEsc(g.label)}</span>`).join('')}</div>`:'';
+ return `<div class="vizPickWrap"><div class="vizTableWrap"><table class="vizKmap" dir="ltr"><thead>${head}</thead><tbody>${body}</tbody></table></div>${legend}
+ <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.detail||'Tap a cell · دوس على أي خانة')}</p></div>`;
+}
+function vizGateShape(kind,x,y){
+ // gate body 46x40 centered at x,y; input pins at x-23, output at x+23(+bubble)
+ const bubble=['NAND','NOR','XNOR','NOT'].includes(kind)?`<circle cx="${x+27}" cy="${y}" r="4.5" class="vizGateBody"/>`:'';
+ let body='';
+ if(kind==='AND'||kind==='NAND')body=`<path d="M${x-23} ${y-20} H${x} A20 20 0 0 1 ${x} ${y+20} H${x-23} Z" class="vizGateBody"/>`;
+ else if(kind==='OR'||kind==='NOR'||kind==='XOR'||kind==='XNOR'){
+  body=`<path d="M${x-23} ${y-20} Q${x-8} ${y} ${x-23} ${y+20} Q${x+8} ${y+14} ${x+23} ${y} Q${x+8} ${y-14} ${x-23} ${y-20} Z" class="vizGateBody"/>`;
+  if(kind==='XOR'||kind==='XNOR')body+=`<path d="M${x-29} ${y-20} Q${x-14} ${y} ${x-29} ${y+20}" class="vizGateCurve"/>`;
+ }
+ else if(kind==='NOT')body=`<path d="M${x-20} ${y-18} L${x+23} ${y} L${x-20} ${y+18} Z" class="vizGateBody"/>`;
+ return body+bubble;
+}
+function vizGatesInner(s){
+ const gates=s.gates||[],inputs=s.inputs||[];
+ const depth={};inputs.forEach(i=>depth[i]=0);
+ let changed=true;
+ while(changed){changed=false;gates.forEach(g=>{if(depth[g.id]===undefined&&(g.in||[]).every(i=>depth[i]!==undefined)){depth[g.id]=1+Math.max(...(g.in||[0]).map(i=>depth[i]));changed=true}})}
+ gates.forEach(g=>{if(depth[g.id]===undefined)depth[g.id]=1});
+ const maxD=Math.max(1,...gates.map(g=>depth[g.id]));
+ const colX=d=>86+d*158, rowH=72;
+ const rows={};const pos={};
+ inputs.forEach((inp,i)=>{pos[inp]={x:44,y:44+i*rowH,outX:44}});
+ const byDepth={};gates.forEach(g=>{(byDepth[depth[g.id]]=byDepth[depth[g.id]]||[]).push(g)});
+ Object.entries(byDepth).forEach(([d,gs])=>gs.forEach((g,i)=>{
+  const ys=(g.in||[]).map(inp=>pos[inp]?pos[inp].y:44);
+  const want=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:44+i*rowH;
+  pos[g.id]={x:colX(+d),y:Math.max(44,want),outX:colX(+d)+(['NAND','NOR','XNOR','NOT'].includes(g.kind)?32:23)};
+ }));
+ // de-collide same-column gates
+ Object.values(byDepth).forEach(gs=>{gs.sort((a,b)=>pos[a.id].y-pos[b.id].y);for(let i=1;i<gs.length;i++){const p=pos[gs[i].id],q=pos[gs[i-1].id];if(p.y-q.y<rowH)p.y=q.y+rowH}});
+ const maxY=Math.max(88,...Object.values(pos).map(p=>p.y+44));
+ const W=colX(maxD)+118,H=maxY+18;
+ let wires='',shapes='',labels='';
+ inputs.forEach(inp=>{labels+=`<text x="40" y="${pos[inp].y+5}" text-anchor="end" class="vizGateLabel">${vEsc(inp)}</text><circle cx="44" cy="${pos[inp].y}" r="3" class="vizGateDot"/>`});
+ gates.forEach(g=>{
+  const p=pos[g.id],ins=g.in||[];
+  ins.forEach((inp,k)=>{
+   const src=pos[inp];if(!src)return;
+   const ty=ins.length===1?p.y:p.y-11+k*(22/(ins.length-1||1));
+   const tx=p.x-(g.kind==='NOT'?20:23)-(g.kind==='XOR'||g.kind==='XNOR'?6:0);
+   const midX=Math.max(src.outX+14,(src.outX+tx)/2);
+   wires+=`<path d="M${src.outX} ${src.y} H${midX} V${ty} H${tx}" class="vizWire"/>`;
+  });
+  shapes+=vizGateShape(g.kind,p.x,p.y);
+  labels+=`<text x="${p.x}" y="${p.y+36}" text-anchor="middle" class="vizGateSub">${vEsc(g.label||g.kind)}</text>`;
+ });
+ const outSrc=pos[s.outputFrom];
+ if(outSrc){wires+=`<path d="M${outSrc.outX} ${outSrc.y} H${W-58}" class="vizWire"/>`;
+  labels+=`<text x="${W-50}" y="${outSrc.y+5}" class="vizGateLabel">${vEsc(s.output||'F')}</text>`}
+ return `<div class="vizTableWrap"><svg class="vizGates" viewBox="0 0 ${W} ${H}" role="img" aria-label="Logic circuit: ${vEsc(gates.map(g=>g.kind+' '+(g.label||'')).join(', '))} → ${vEsc(s.output||'F')}">${wires}${shapes}${labels}</svg></div>${s.detail?`<p class="vizNote" dir="auto">${vEsc(s.detail)}</p>`:''}`;
+}
+function vizTimingInner(s){
+ const sigs=s.signals||[],ticks=Math.max(...sigs.map(x=>(x.wave||'').length),1);
+ const x0=Math.max(76,Math.max(...sigs.map(x=>(x.name||'').length))*10+24),tw=Math.max(26,Math.min(44,520/ticks)),rowH=52,W=x0+ticks*tw+16,H=sigs.length*rowH+26;
+ let out='';
+ for(let t=0;t<=ticks;t++)out+=`<line x1="${x0+t*tw}" y1="8" x2="${x0+t*tw}" y2="${H-18}" class="vizTick"/>`;
+ sigs.forEach((sig,r)=>{
+  const yTop=14+r*rowH,yBot=yTop+26;
+  out+=`<text x="${x0-10}" y="${(yTop+yBot)/2+5}" text-anchor="end" class="vizGateLabel">${vEsc(sig.name)}</text>`;
+  let d='',prev=null;
+  [...(sig.wave||'')].forEach((ch,t)=>{
+   const y=ch==='1'?yTop:ch==='0'?yBot:(yTop+yBot)/2;
+   if(prev===null)d+=`M${x0+t*tw} ${y}`;
+   else{if(y!==prev)d+=` V${y}`; }
+   d+=` H${x0+(t+1)*tw}`;prev=y;
+  });
+  out+=`<path d="${d}" class="vizWave"/>`;
+ });
+ return `<div class="vizTableWrap"><svg class="vizTiming" viewBox="0 0 ${W} ${H}" role="img" aria-label="Timing diagram: ${vEsc(sigs.map(x=>x.name).join(', '))}">${out}</svg></div>${s.detail?`<p class="vizNote" dir="auto">${vEsc(s.detail)}</p>`:''}`;
+}
+function vizStateInner(s){
+ const states=s.states||[],n=Math.max(states.length,1);
+ const cols=Math.min(n,4),rows=Math.ceil(n/cols),cw=168,ch=118,W=cols*cw+20,H=rows*ch+16,pos={};
+ states.forEach((st,i)=>{pos[st.id]={x:10+(i%cols)*cw+cw/2,y:8+Math.floor(i/cols)*ch+ch/2}});
+ let arrows='',circles='';
+ (s.transitions||[]).forEach((tr,ti)=>{
+  const a=pos[tr.from],b=pos[tr.to];if(!a||!b)return;
+  const label=tr.label||'';
+  if(tr.from===tr.to){
+   arrows+=`<path d="M${a.x-16} ${a.y-30} C ${a.x-34} ${a.y-74}, ${a.x+34} ${a.y-74}, ${a.x+16} ${a.y-30}" class="vizWire" marker-end="url(#vizHead)"/>`;
+   if(label)arrows+=`<text x="${a.x}" y="${a.y-72}" text-anchor="middle" class="vizStateLabel">${vEsc(label)}</text>`;
+  }else{
+   const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+   const bend=(ti%2?1:-1)*Math.min(30,len/5);
+   const mx=(a.x+b.x)/2-uy*bend,my=(a.y+b.y)/2+ux*bend;
+   arrows+=`<path d="M${a.x+ux*34} ${a.y+uy*34} Q${mx} ${my} ${b.x-ux*38} ${b.y-uy*38}" class="vizWire" marker-end="url(#vizHead)"/>`;
+   if(label)arrows+=`<text x="${mx}" y="${my-6}" text-anchor="middle" class="vizStateLabel">${vEsc(label)}</text>`;
+  }
+ });
+ states.forEach(st=>{const p=pos[st.id];
+  circles+=`<circle cx="${p.x}" cy="${p.y}" r="33" class="vizStateCircle"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" class="vizGateLabel">${vEsc(st.label||st.id)}</text>`});
+ return `<div class="vizTableWrap"><svg class="vizState" viewBox="0 0 ${W} ${H}" role="img" aria-label="State diagram: ${vEsc(states.map(x=>x.label||x.id).join(', '))}"><defs><marker id="vizHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="vizHeadPath"/></marker></defs>${arrows}${circles}</svg></div>${s.detail?`<p class="vizNote" dir="auto">${vEsc(s.detail)}</p>`:''}`;
+}
 const vizRenderers={
  concept:s=>`<div class="vizPickWrap"><div class="vizCenter" dir="auto">${vEsc(s.center)}</div>
   <div class="vizNodes">${s.nodes.map(n=>`<button type="button" class="vizPick vizNode" data-detail="${vEsc(n[2]||n[1]||'')}" onclick="vizPick(this)" aria-pressed="false"><b dir="auto">${vEsc(n[0])}</b>${n[1]?`<span dir="auto">${vEsc(n[1])}</span>`:''}</button>`).join('')}</div>
@@ -124,8 +279,47 @@ const vizRenderers={
   </button>`).join('<span class="vizVs" aria-hidden="true">vs</span>')}</div>
   ${s.verdict?`<div class="vizVerdict" dir="auto">${vEsc(s.verdict)}</div>`:''}
   <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.left.detail||'')}</p></div>`,
- table:s=>`<div class="vizTableWrap"><table class="vizTable"><thead><tr>${s.cols.map(c=>`<th dir="auto">${vEsc(c)}</th>`).join('')}</tr></thead>
-  <tbody>${s.rows.map(r=>`<tr>${r.map(c=>`<td dir="auto">${vEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+ table:s=>vizTableInner(s)+(s.note?`<p class="vizNote" dir="auto">${vEsc(s.note)}</p>`:''),
+ er:s=>`<div class="vizPickWrap"><div class="vizER">${(s.entities||[]).map(e=>`
+   <div class="vizEntity${e.weak?' weak':''}" role="group" aria-label="Entity ${vEsc(e.name)}${e.weak?', weak entity':''}">
+    <div class="vizEntityName" dir="ltr">${vEsc(e.name)}${e.weak?'<span class="vizWeakTag">weak</span>':''}</div>
+    <div class="vizAttrs">${(e.attrs||[]).map(a=>{
+      const at=typeof a==='string'?{n:a}:a,kind=at.kind||'normal';
+      const tag={key:'PK',partial:'partial key',derived:'derived',multi:'multivalued',composite:'composite'}[kind];
+      return `<button type="button" class="vizPick vizAttr ${kind}" data-detail="${vEsc(at.detail||at.n+(tag?' — '+tag:''))}" onclick="vizPick(this)" aria-pressed="false"><span dir="ltr">${vEsc(at.n)}</span>${tag?`<i>${tag}</i>`:''}</button>`;
+    }).join('')}</div>
+   </div>`).join('')}</div>
+  ${(s.rels||[]).length?`<div class="vizRels">${s.rels.map(r=>`
+   <button type="button" class="vizPick vizRel" data-detail="${vEsc(r.detail||r.name)}" onclick="vizPick(this)" aria-pressed="false">
+    <span class="vizRelEnd" dir="ltr">${vEsc(r.a)}${r.aPart?`<i>${vEsc(r.aPart)}</i>`:''}</span>
+    <span class="vizRelLine" aria-hidden="true"></span>
+    <span class="vizRelDiamond" dir="ltr">${vEsc(r.name)}</span>
+    <span class="vizRelLine" aria-hidden="true"></span>
+    <span class="vizRelEnd" dir="ltr">${vEsc(r.b)}${r.bPart?`<i>${vEsc(r.bPart)}</i>`:''}</span>
+    ${r.card?`<b class="vizCard" dir="ltr">${vEsc(r.card)}</b>`:''}
+    ${(r.attrs||[]).length?`<span class="vizRelAttrs" dir="ltr">${r.attrs.map(vEsc).join(' · ')}</span>`:''}
+   </button>`).join('')}</div>`:''}
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.detail||'Tap an attribute or relationship · دوس على أي أتريبيوت أو علاقة')}</p></div>`,
+ schema:s=>`<div class="vizPickWrap"><div class="vizSchema">${(s.tables||[]).map(t=>`
+   <div class="vizSchemaTable" role="group" aria-label="Table ${vEsc(t.name)}">
+    <div class="vizSchemaName" dir="ltr">${vEsc(t.name)}</div>
+    ${(t.cols||t.attrs||[]).map(c=>{
+      let col=typeof c==='string'?{n:c}:c;
+      if(typeof c==='string'){
+       const m=c.match(/^(.*?)\s+—\s+(PK|FK)(?:\s*->\s*(.+))?$/);
+       if(m)col={n:m[1],pk:m[2]==='PK',fk:m[2]==='FK',ref:m[3]};
+      }
+      if((t.pk||[]).includes(col.n))col={...col,pk:true};
+      const badges=[col.pk?'PK':null,col.fk?'FK':null].filter(Boolean);
+      const detail=col.detail||col.n+(col.pk?' — primary key':'')+(col.fk?' — foreign key'+(col.ref?' → '+col.ref:''):'')+(col.type?' · '+col.type:'');
+      return `<button type="button" class="vizPick vizSchemaCol${col.pk?' pk':''}${col.fk?' fk':''}" data-detail="${vEsc(detail)}" onclick="vizPick(this)" aria-pressed="false">
+       <span dir="ltr">${vEsc(col.n)}</span>${col.type?`<span class="vizColType" dir="ltr">${vEsc(col.type)}</span>`:''}
+       ${badges.map(b=>`<b class="vizKeyBadge ${b.toLowerCase()}">${b}</b>`).join('')}
+       ${col.ref?`<span class="vizRef" dir="ltr">→ ${vEsc(col.ref)}</span>`:''}
+      </button>`;
+    }).join('')}
+   </div>`).join('')}</div>
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.detail||'Tap a column · دوس على أي عمود')}</p></div>`,
  bars:s=>{const max=s.max||Math.max(...s.items.map(x=>x[1]));
   return `<div class="vizPickWrap"><div class="vizBars">${s.items.map(([label,val,detail])=>`
    <button type="button" class="vizPick vizBar" data-detail="${vEsc(detail||label+': '+val)}" onclick="vizPick(this)" aria-pressed="false">
@@ -149,7 +343,11 @@ const vizRenderers={
  anatomy:s=>`<div class="vizPickWrap"><div class="vizAnatomy" dir="ltr">${s.parts.map(p=>`
    <button type="button" class="vizPick vizPart" data-detail="${vEsc(p[1])}" onclick="vizPick(this)" aria-pressed="false"><code>${vEsc(p[0])}</code><span dir="auto">${vEsc(p[2]||'')}</span></button>`).join('')}</div>
   ${s.result?`<div class="vizVerdict" dir="auto">${vEsc(s.result)}</div>`:''}
-  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.detail||'Tap a part · دوس على أي جزء')}</p></div>`
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.detail||'Tap a part · دوس على أي جزء')}</p></div>`,
+ kmap:s=>vizKmapInner(s),
+ gates:s=>vizGatesInner(s),
+ timing:s=>vizTimingInner(s),
+ state:s=>vizStateInner(s)
 };
 function vizHTML(spec,id){
  if(!spec||!vizRenderers[spec.type])return '';
