@@ -41,6 +41,18 @@ deck errors (wrong cardinalities, impossible dates, broken formulas)
 flagged in place. Note: the Drive folder also contains an advanced-SQL
 deck (Ch.7, 47 pp.) that has no lesson on the site yet; adding it needs
 its PDF hosted in `pdf/` first.
+Logic Design is complete too: Ch.1 Parts 1–3 (`3_8` 53/53, `3_7` 43/43,
+`3_6` 46/46), Ch.2 Parts 1–2 (`3_5` 43/43, `3_4` 42/42), Ch.3 Parts 1–2
+(`3_3` 40/40 K-maps, `3_0` 51/51 POS/don't-cares/NAND-NOR/parity) and
+Ch.4 Parts 1–2 (`3_2` 46/46 adders/subtractors, `3_1` 45/45
+comparator/decoder/encoder) — 409 slides. Canonical sequence is the
+site-hosted PDFs in `pdf/` (Drive lacks Ch.3 and Ch.4 Part 1 decks);
+every conversion, Boolean simplification, K-map grouping and circuit
+table was brute-force verified, and deck errors (wrong overflow rule,
+priority-encoder equations that don't encode priority, a K-map missing
+three 1s, sum/product mix-ups) are flagged in place with corrections.
+Note the decks contain no sequential circuits, multiplexers or binary
+multiplier — nothing was invented for those topics.
 
 ## Visualization layer
 
@@ -53,7 +65,12 @@ traces (current line + memory/array state per step), class/object diagrams
 flow/concept maps, array grids with pointer markers, code anatomy, tables and
 bars, plus ER diagrams (entities/attributes/relationships with cardinality
 and participation), schema tables (PK/FK badges), and relation/result
-tables inside steppers (relational-algebra and SQL traces). Arrow labels
+tables inside steppers (relational-algebra and SQL traces). Logic Design
+adds K-map grids with colored grouping outlines and legend pills,
+original SVG gate-circuit diagrams (AND/OR/NOT/NAND/NOR/XOR/XNOR shapes
+with orthogonal wires), timing waveforms and state diagrams — 282
+visuals on the slides that need them (34 K-maps, 38 gate circuits,
+42 steppers, 98 truth/code tables). Arrow labels
 sit on pills placed by collision avoidance so they never cover cells or
 each other (audited at every stepper step, desktop + mobile). Only slides where a visual teaches the point get one — title/agenda/
 recap and definition-only slides stay text-only. In the pilot, 66 of 92 slides
@@ -72,7 +89,9 @@ same spec types.
 Each problem has a hint and an explanation; explanations are study
 explanations, not official solutions. Data Structures labs/sheet/midterm are populated, and Database adds its
 Drive labs (1, 2/section, 3, 4, 6, 7, 8), the 55-question SQL practice
-set and a CompanyDB schema walkthrough (129 problems); other courses
+set and a CompanyDB schema walkthrough (129 problems); Logic Design adds
+labs 1–4 and the November 2026 midterm (45 problems, incl. a corrected
+Lab 4 truth table); other courses
 fill in with their slide-by-slide PRs.
 
 ## Roadmap (staged PRs)
@@ -84,5 +103,5 @@ fill in with their slide-by-slide PRs.
 
 Known source gaps: Information Security Lecture 4 is absent from the Drive
 material; Software Engineering "Software Testing" is the probable Lecture 5;
-Logic Design Drive material lacks Ch3/Ch4_P1; Statistics Lecture 1 is a
+Logic Design Drive material lacks Ch3/Ch4_P1 (site PDFs used as canonical); Statistics Lecture 1 is a
 scanned PDF that needs OCR.

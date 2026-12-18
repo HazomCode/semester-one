@@ -422,3 +422,28 @@ html:has(.reading){overflow-anchor:none}
  .vizControls{gap:8px}
  .vizDots{display:none}
 }
+/* logic design visuals: kmap / gates / timing / state */
+.vizKmap{border-collapse:separate;border-spacing:5px;margin:0 auto}
+.vizKmap th{font:700 13.5px Consolas,monospace;color:var(--sub);padding:4px 8px;text-align:center}
+.vizKmap .vizKCorner{color:var(--a)}
+.vizKCell{width:56px;height:50px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font:700 19px Consolas,monospace;color:var(--sub);display:grid;place-items:center}
+.vizKCell.v1{color:var(--ink);background:var(--soft)}
+.vizKCell.vd{color:var(--red);font-style:italic}
+.vizKCell.lit{border-color:var(--a)}
+.vizKLegend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:13px}
+.vizKPill{padding:4px 13px;border:2px solid;border-radius:999px;font:700 13.5px Consolas,monospace;background:var(--paper)}
+.vizGates,.vizTiming,.vizState{width:100%;height:auto;display:block}
+.vizGateBody{fill:var(--soft);stroke:var(--a);stroke-width:2.2}
+.vizGateCurve{fill:none;stroke:var(--a);stroke-width:2.2}
+.vizWire{fill:none;stroke:var(--a);stroke-width:2;opacity:.8}
+.vizGateDot{fill:var(--a)}
+.vizGateLabel{fill:var(--ink);font:700 15px Consolas,monospace}
+.vizGateSub{fill:var(--sub);font:12px Consolas,monospace}
+.vizTick{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.vizWave{fill:none;stroke:var(--a);stroke-width:2.6;stroke-linejoin:round}
+.vizStateCircle{fill:var(--soft);stroke:var(--a);stroke-width:2.2}
+.vizStateLabel{fill:var(--a);font:700 12.5px Consolas,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+@media(max-width:690px){
+ .vizKCell{width:44px;height:42px;font-size:17px}
+ .vizKmap{border-spacing:4px}
+}
