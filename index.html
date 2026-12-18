@@ -2,8 +2,19 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#fafbf9"><title>شرح · Semester One</title>
-<link rel="icon" href="assets/sharh.svg"><link rel="stylesheet" href="style.css?v=2b493dd8">
+<meta name="theme-color" content="#f9faf8"><title>شرح · Semester One</title>
+<script>
+// Apply the saved theme before the first paint, even while the course data loads.
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let savedStudy = {};
+try { savedStudy = JSON.parse(localStorage.getItem('midad1') || '{}') || {}; } catch {}
+function applyTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#101619' : '#f9faf8';
+}
+applyTheme(savedStudy.dark ?? systemTheme.matches);
+</script>
+<link rel="icon" href="assets/sharh.svg"><link rel="stylesheet" href="style.css?v=23fc9b21e4">
 </head>
 <body>
 <header><div class="wrap top">
@@ -12,8 +23,25 @@
 <div class="tools"><button id="searchBtn" aria-label="Search"></button><button id="theme" aria-label="Switch theme"></button></div>
 </div></header>
 <main class="wrap" id="main"></main>
-<footer class="wrap"><span>Semester One</span><span>Progress is saved in this browser.</span></footer>
+<footer class="wrap support" aria-labelledby="support-title">
+  <div class="support-id">
+    <img src="assets/hazem.webp" alt="" width="62" height="62" decoding="async">
+    <h2 id="support-title">Support <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S2 15 2 8.7C2 3 9 1.2 12 6c3-4.8 10-3 10 2.7C22 15 12 21 12 21Z"/></svg></h2>
+  </div>
+  <div class="profiles">
+    <a href="https://github.com/HazomCode" target="_blank" rel="noopener noreferrer">
+      <svg class="profile-logo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.8 11.8 0 0 0-3.73 23c.59.1.81-.25.81-.57V20.7c-3.3.72-4-1.4-4-1.4-.53-1.36-1.31-1.72-1.31-1.72-1.08-.74.08-.72.08-.72 1.19.08 1.82 1.23 1.82 1.23 1.06 1.81 2.78 1.29 3.46.98.11-.76.42-1.29.76-1.58-2.63-.3-5.4-1.31-5.4-5.84 0-1.3.46-2.35 1.22-3.18-.12-.3-.53-1.51.12-3.14 0 0 1-.32 3.26 1.21a11.1 11.1 0 0 1 5.94 0c2.26-1.53 3.25-1.21 3.25-1.21.65 1.63.24 2.84.12 3.14.77.83 1.22 1.88 1.22 3.18 0 4.54-2.77 5.53-5.41 5.83.43.37.81 1.09.81 2.2v3.25c0 .32.22.68.82.57A11.8 11.8 0 0 0 12 .5Z"/></svg>
+      <span>GitHub<small>@HazomCode</small></span>
+      <svg class="external" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+    </a>
+    <a href="https://codeforces.com/profile/HazemCode" target="_blank" rel="noopener noreferrer">
+      <svg class="profile-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="9" width="6" height="13" rx="1.4" fill="#efb832"/><rect x="9" y="2" width="6" height="20" rx="1.4" fill="#4486cd"/><rect x="17" y="12" width="6" height="10" rx="1.4" fill="#e6535e"/></svg>
+      <span>Codeforces<small>@HazemCode</small></span>
+      <svg class="external" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+    </a>
+  </div>
+</footer>
 <dialog id="search" aria-label="Search"><div class="line"><input autofocus type="search" dir="auto" placeholder="Find a course, topic or term…" aria-label="Search"><button onclick="this.closest('dialog').close()">Close</button></div><div id="matches"></div></dialog>
 <div role="status" id="toast"></div>
-<script src="data.js?v=4c31eaaf"></script><script src="english.js?v=f93ce995"></script><script src="slides.js?v=be217dc3"></script><script src="visuals.js?v=46b6da2c"></script><script src="app.js?v=5d3fe5c2"></script>
+<script src="data.js?v=4c31eaaf"></script><script src="english.js?v=f93ce995"></script><script src="slides.js?v=be217dc3"></script><script src="visuals.js?v=8ecffac302"></script><script src="app.js?v=f056edf849"></script>
 </body></html>
