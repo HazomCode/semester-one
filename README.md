@@ -85,6 +85,23 @@ V-model stages mislabeled "LEVEL 1", absolutist rollout claims) are flagged
 in place; velocity/burndown, quality-metric and boundary-value numerics were
 verified computationally.
 
+Information Security is complete for all available material: Lecture 1
+what security protects (`2_4` 34/34), Lecture 2 how a message travels
+(`2_3` 17/17), Lecture 3 ciphers, hashes & MAC (`2_2` 31/31),
+Lecture 5 Feistel/DES/3DES (`2_1` 42/42) and Lecture 6 AES (`2_0`
+22/22) — 146 slides. Lectures 2–3 are image-only PDFs, read visually
+page by page. **Lecture 4 is genuinely missing**: no deck on the site
+or in Drive (Drive has Lectures 1–3 only; `security 4.pdf` is Lab
+Section 3 — Vigenère/OTP/SHA), so nothing was invented for it; the
+subject page carries an honest «missing source» resource and the
+lecture will be added when its PDF is provided. Cipher traces
+(Caesar/Playfair/Rail Fence/Vigenère/OTP/XOR), Feistel rounds, the DES
+test vector, AES S-box/MixColumns/key-expansion and hash digests were
+verified computationally; deck errors (Cryptology equation typo,
+«AES-196», MixColumns matrix copied from ShiftRows, hash-identity
+overstatement, DES f-function omitting key mixing, a DES deck titled
+3DES with no 3DES body) are flagged in place with corrections.
+
 ## Visualization layer
 
 Slides that need visualizing carry a `visual` spec in `slides.js`, rendered by
@@ -118,7 +135,10 @@ diagrams, 29 steppers, 13 schema tables) on the slides that need them. Single-zo
 wrapping row so node arrows stay short. Software Engineering adds cycle diagrams (Scrum sprint, DSDM, spiral, TDD),
 a testing-levels pyramid and Kanban/sprint boards — 72 visuals on the slides
 that need them (20 flows, 15 comparisons, 14 tables, 8 concept maps,
-6 cycles). Future per-course PRs reuse the same spec types.
+6 cycles). Information Security adds 96 visuals on the slides that need them
+(30 tables, 21 flows, 19 steppers — cipher traces, Feistel rounds,
+AES state transformations — 11 comparisons, 6 concept maps incl. the
+CIA triad).
 
 ## Labs & problems
 
@@ -133,14 +153,20 @@ Lab 4 truth table); Software Engineering adds Labs 1 and 3–7 from Drive
 (Git/GitHub, UML modelling, architecture, design patterns, clean code,
 unit testing/TDD — 48 problems). There is no Lab 2 file and no SE
 exam/midterm file in Drive, so neither was invented; inconsistencies in the
-labs' own fine-policy examples are flagged in place.
+labs' own fine-policy examples are flagged in place. Information
+Security adds its Drive labs/sections (Kali install/overview, Section 1
+Q&A, Kali lab 3, Nmap 1–2 as lab-environment concept/output-reading
+problems, Lab Section 3 Vigenère/OTP/SHA with the notebook folded in)
+and the midterm (58 problems) — plus the Lecture 4 missing-source note.
 
 ## Roadmap (staged PRs)
 
 1. Foundation: slide-by-slide template, coverage counter, labs/problems
    structure, DS Lecture 1 pilot (92/92).
 2. Data Structures → 3. Database → 4. Logic Design → 5. Statistics →
-6. Software Engineering → 7. Information Security + past exams/gaps.
+6. Software Engineering → 7. Information Security (available material;
+   Lecture 4 source still missing) → 8. Lazy-load split (per-subject
+   slide data files, loaded on demand).
 
 Known source gaps: Information Security Lecture 4 is absent from the Drive
 material; Software Engineering "Software Testing" is the probable Lecture 5
