@@ -2,7 +2,7 @@
 // A slide/problem carries a `visual` spec; vizHTML(spec, id) renders it.
 // Types: concept | flow | compare | table | bars | class | memory |
 //        stepper | array | anatomy | er | schema | kmap | gates |
-//        timing | state | venn | tree | chart. No libraries, works offline,
+//        timing | state | venn | tree | chart | cycle | pyramid | board.
 // light/dark via CSS variables, labels are real text (accessible).
 'use strict';
 const vizSpecs={},vizState={};
@@ -409,7 +409,13 @@ const vizRenderers={
  state:s=>vizStateInner(s),
  venn:s=>vizVennInner(s),
  tree:s=>vizTreeInner(s),
- chart:s=>vizChartInner(s)
+ chart:s=>vizChartInner(s),
+ cycle:s=>`<div class="vizPickWrap">${s.center?`<div class="vizCenter" dir="auto">↻ ${vEsc(s.center)}</div>`:''}<div class="vizFlow">${s.steps.map((st,j)=>`${j?'<span class="vizFlowArrow" aria-hidden="true">→</span>':''}<button type="button" class="vizPick vizFlowStep${j===0?' lit':''}" data-detail="${vEsc(st[2]||st[1]||'')}" onclick="vizPick(this)" aria-pressed="${j===0}"><i>${j+1}</i><b dir="auto">${vEsc(st[0])}</b>${st[1]?`<span dir="auto">${vEsc(st[1])}</span>`:''}</button>`).join('')}<span class="vizFlowArrow vizLoopBack" aria-hidden="true">↩</span></div>
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.steps[0][2]||s.steps[0][1]||'')}</p></div>`,
+ pyramid:s=>`<div class="vizPickWrap"><div class="vizPyramid">${s.levels.map((lv,j)=>{const w=s.levels.length>1?42+Math.round(58*j/(s.levels.length-1)):100;return `<button type="button" class="vizPick vizPyrLevel${j===s.levels.length-1?' lit':''}" style="width:${w}%" data-detail="${vEsc(lv[1]||lv[0])}" onclick="vizPick(this)" aria-pressed="${j===s.levels.length-1}"><b dir="auto">${vEsc(lv[0])}</b>${lv[2]?`<span dir="auto">${vEsc(lv[2])}</span>`:''}</button>`}).join('')}</div>
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.levels[s.levels.length-1][1]||'')}</p></div>`,
+ board:s=>`<div class="vizPickWrap"><div class="vizBoard">${s.cols.map((c,j)=>`<button type="button" class="vizPick vizBoardCol${j===0?' lit':''}" data-detail="${vEsc(c[2]||c[0])}" onclick="vizPick(this)" aria-pressed="${j===0}"><b class="vizBoardHead" dir="auto">${vEsc(c[0])}</b>${(c[1]||[]).map(card=>`<span class="vizBoardCard" dir="auto">${vEsc(card)}</span>`).join('')}</button>`).join('')}</div>
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.cols[0][2]||'')}</p></div>`
 };
 function vizHTML(spec,id){
  if(!spec||!vizRenderers[spec.type])return '';

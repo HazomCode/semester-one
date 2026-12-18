@@ -70,6 +70,21 @@ explained honestly as wrap-up/practice pages, with no invented lecturer
 content. The Drive folder has no Statistics labs/problems/exams, so its
 resources section stays Planned rather than invented.
 
+Software Engineering is complete too: Lecture 1 methodologies (`4_5` 27/27),
+Lecture 2 Agile/Scrum/XP (`4_3` 21/21), Lecture 3 features & flow of work
+(`4_4` 19/19), Lecture 4 software quality attributes (`4_0` 20/20),
+Software Testing (`4_1` 30/30) and Lecture 6 enterprise implementation
+(`4_2` 15/15) — 132 slides. The site's Testing PDF is byte-identical to the
+Drive deck `Software Testing.pdf`; with Lectures 1–4 and 6 numbered in Drive
+and no Lecture 5 file, it is almost certainly Lecture 5, though neither file
+carries the number, so this stays "probable", not proven. The Drive Lecture 2
+deck has 24 pages vs the site's canonical 21 — the extra Crystal Methods
+pages (21–24) are flagged in the closing slide, not silently merged in.
+Deck errors (principles all numbered 7, "Phase VI" for IV, DSDM name/typos,
+V-model stages mislabeled "LEVEL 1", absolutist rollout claims) are flagged
+in place; velocity/burndown, quality-metric and boundary-value numerics were
+verified computationally.
+
 ## Visualization layer
 
 Slides that need visualizing carry a `visual` spec in `slides.js`, rendered by
@@ -100,8 +115,10 @@ problems carry one too. Lectures 2–5 add 193 visuals (57 step-through
 traces: linked-list insert/delete, stack conversion/evaluation, circular
 queue wrap-around, tree traversals). Database adds 187 visuals (27 ER
 diagrams, 29 steppers, 13 schema tables) on the slides that need them. Single-zone memory diagrams flow in a
-wrapping row so node arrows stay short. Future per-course PRs reuse the
-same spec types.
+wrapping row so node arrows stay short. Software Engineering adds cycle diagrams (Scrum sprint, DSDM, spiral, TDD),
+a testing-levels pyramid and Kanban/sprint boards — 72 visuals on the slides
+that need them (20 flows, 15 comparisons, 14 tables, 8 concept maps,
+6 cycles). Future per-course PRs reuse the same spec types.
 
 ## Labs & problems
 
@@ -112,8 +129,11 @@ explanations, not official solutions. Data Structures labs/sheet/midterm are pop
 Drive labs (1, 2/section, 3, 4, 6, 7, 8), the 55-question SQL practice
 set and a CompanyDB schema walkthrough (129 problems); Logic Design adds
 labs 1–4 and the November 2026 midterm (45 problems, incl. a corrected
-Lab 4 truth table); other courses
-fill in with their slide-by-slide PRs.
+Lab 4 truth table); Software Engineering adds Labs 1 and 3–7 from Drive
+(Git/GitHub, UML modelling, architecture, design patterns, clean code,
+unit testing/TDD — 48 problems). There is no Lab 2 file and no SE
+exam/midterm file in Drive, so neither was invented; inconsistencies in the
+labs' own fine-policy examples are flagged in place.
 
 ## Roadmap (staged PRs)
 
@@ -123,7 +143,9 @@ fill in with their slide-by-slide PRs.
 6. Software Engineering → 7. Information Security + past exams/gaps.
 
 Known source gaps: Information Security Lecture 4 is absent from the Drive
-material; Software Engineering "Software Testing" is the probable Lecture 5;
+material; Software Engineering "Software Testing" is the probable Lecture 5
+(site PDF byte-identical to the Drive deck; Drive Lecture 2 has 3 extra
+Crystal Methods pages beyond the site's canonical 21);
 Logic Design Drive material lacks Ch3/Ch4_P1 (site PDFs used as canonical); Statistics sources are scanned
 handwritten notes (read visually page by page); Drive has no Statistics
 labs/problems/exams.

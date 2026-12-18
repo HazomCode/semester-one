@@ -474,3 +474,14 @@ html:has(.reading){overflow-anchor:none}
 .vizChartVal{fill:var(--ink);font:700 13.5px Consolas,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:3.5px}
 .vizChartAxis{fill:var(--sub);font:12.5px Consolas,monospace}
 .vizChartAxisLab{fill:var(--a);font:700 13px Consolas,monospace}
+
+/* Software Engineering: cycle / pyramid / board */
+.vizLoopBack{font-size:19px}
+.vizPyramid{display:flex;flex-direction:column;align-items:center;gap:6px}
+.vizPyrLevel{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 14px;border-radius:11px;min-width:min(230px,100%)}
+.vizPyrLevel b{color:var(--ink)}
+.vizPyrLevel span{color:var(--sub);font-size:13px}
+.vizBoard{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;align-items:start}
+.vizBoardCol{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:11px;border-radius:13px;background:var(--hover)}
+.vizBoardHead{color:var(--a);font-size:13px;letter-spacing:.05em;text-transform:uppercase;text-align:center;padding-bottom:7px;border-bottom:1.5px solid var(--line)}
+.vizBoardCard{display:block;padding:8px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--copy);font-size:13.5px;text-align:start;box-shadow:var(--shadow)}
