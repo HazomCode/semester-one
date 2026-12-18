@@ -61,9 +61,12 @@ function mark(id){toggle('saved',id);document.querySelectorAll('.mark'+id).forEa
 function pdf(id,p=0,label=''){return '<a class="'+(p?'badge':'btn pdf')+'" href="pdf/'+id+'.pdf'+(p?'#page='+p+'" target="_blank" rel="noopener"':'" download="'+esc(sources[id][0].replace(/\.pptx$/,'.pdf').replace(/^2_Lec/,'Study_extract_2_Lec'))+'"')+'>'+(p?(label||'p. '+p):I('down')+' PDF')+'</a>'}
 
 const deckOf=id=>(typeof slideDecks!=='undefined'&&slideDecks[id])||null;
-const coverage=id=>{const d=deckOf(id);return d?{done:d.slides.length,total:d.total}:null};
+const coverage=id=>{const d=deckOf(id);if(d)return{done:d.slides.length,total:d.total};const c=typeof slideManifest!=='undefined'&&slideManifest.coverage[id];return c?{done:c[0],total:c[1]}:null};
 const coverageTag=id=>{const c=coverage(id);return c?tag('Slides explained '+c.done+' / '+c.total):''};
-const allResources=()=>typeof courseResources==='undefined'?[]:Object.entries(courseResources).flatMap(([i,rs])=>rs.map(r=>({...r,course:i})));
+const allResources=()=>{const full=Object.entries(courseResources).flatMap(([i,rs])=>rs.map(r=>({...r,course:i})));
+ const have=new Set(full.map(r=>r.id));
+ const stubs=Object.entries(slideManifest.resources).filter(([id])=>!have.has(id)).map(([id,r])=>({id,...r,problems:Array(r.problems)}));
+ return full.concat(stubs)};
 function bar(){
  document.documentElement.classList.toggle('dark',!!S.dark);
  document.documentElement.dataset.lang=S.lang;
@@ -120,8 +123,8 @@ function subject(i){
  ${i==2?'<div class="row muted">'+I('clock')+'<div class="grow"><h3>Final lecture</h3></div>'+tag('Coming soon')+'</div>':''}</div>`+resources(i)
 }
 function resources(i){
- const rs=(typeof courseResources!=='undefined'&&courseResources[i])||[];
- let rows=rs.map(r=>`<div class="row">${I('doc')}<div class="grow">${meta(esc(r.kind),r.pages?r.pages+' pages':'',r.problems?.length?r.problems.length+' problems':'')}<h3>${A('resource/'+r.id,esc(r.title),'')}</h3><p class="muted">${esc(r.summary)}</p></div><div class="pair">${A('resource/'+r.id,'Open '+I('left'),'btn soft')}</div></div>`).join('');
+ const rs=loadedSubjects[i]?courseResources[i]:Object.entries(slideManifest.resources).filter(([,r])=>r.course==i).map(([id,r])=>({id,...r}));
+ let rows=rs.map(r=>`<div class="row">${I('doc')}<div class="grow">${meta(esc(r.kind),r.pages?r.pages+' pages':'',(Array.isArray(r.problems)?r.problems.length:r.problems)?(Array.isArray(r.problems)?r.problems.length:r.problems)+' problems':'')}<h3>${A('resource/'+r.id,esc(r.title),'')}</h3><p class="muted">${esc(r.summary)}</p></div><div class="pair">${A('resource/'+r.id,'Open '+I('left'),'btn soft')}</div></div>`).join('');
  if(i==1)rows+=extras.map(([id,t,b])=>`<div class="row">${I('doc')}<div class="grow"><h3>${t}</h3><p class="muted">${b}</p>${guides[id]?A('extra/'+id,'Study guide →','go'):A('quiz/1/'+id,'Practice questions →','go')}</div><div class="pair">${pdf(id,1,'View PDF')+pdf(id)}</div></div>`).join('');
  if(!rows)rows=`<div class="row muted">${I('clock')}<div class="grow"><h3>Labs & problems</h3><p class="muted">Coming with the ${subjects[i][0]} slide-by-slide PR.</p></div>${tag('Planned')}</div>`;
  return head('Lab work, problems & past papers')+'<div class="rows">'+rows+'</div>'
@@ -398,7 +401,9 @@ function extra(id){return '<div class="quiz">'+crumb(A('subject/1','Database Sys
  return wrap('<div class="line"><h3>'+esc(t)+'</h3>'+pdf(id,p)+'</div>'+pairText(b,ab)+(c?'<pre>'+esc(c)+'</pre>':''),'block')
  }).join('')+'</div>'}
 function normalize(s){return s.toLowerCase().normalize('NFKD').replace(/[\u064b-\u065fـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
+let searchLoadStarted=false;
 function search(){
+ if(!searchLoadStarted&&$('#search input').value.trim()){searchLoadStarted=true;loadAllSubjects().then(()=>{if(dialog.open)search()}).catch(()=>{})}
  const term=normalize($('#search input').value.trim()),a=[];
  for(const [i,[en,ar]] of subjects.entries())if(normalize(en+' '+ar).includes(term))a.push(A('subject/'+i,tile(i)+en,'searchCourse'));
  if(term)for(const l of topics){
@@ -450,6 +455,13 @@ main.addEventListener('click',e=>{
  if(link.hash===location.hash){e.preventDefault();goSection(link.dataset.section)}
 });
 
+function lazyLoad(i){
+ const hash=location.hash;
+ main.innerHTML=crumb(subjects[i][0])+'<div class="row muted">'+I('clock')+'<div class="grow"><h3>Loading '+esc(subjects[i][0])+' slides…</h3><p class="muted"><span dir="rtl" lang="ar">بنحمّل شرح المادة دي بس، ثواني</span></p></div>'+tag('Loading')+'</div>';
+ loadSubject(i).then(()=>{if(location.hash===hash)render()}).catch(()=>{
+  if(location.hash!==hash)return;
+  main.innerHTML=crumb(subjects[i][0])+'<div class="row muted">'+I('clock')+'<div class="grow"><h3>Could not load this subject</h3><p class="muted">Check your connection and try again. <span dir="rtl" lang="ar">التحميل فشل، اتأكد من النت وحاول تاني</span></p></div><div class="pair"><button class="btn primary" onclick="render()">Retry</button></div></div>'});
+}
 function render(){
  clearInterval(clock);dialog.close();
  let [route,k,t]=location.hash.slice(1).split('/');route=route||'home';sub=(byId[k]||/^[0-5]$/.test(k))?k:'all';
@@ -473,6 +485,7 @@ function render(){
  }
  trackReading();
  }
+ else if(route==='slides'&&byId[k]&&coverage(k)&&!deckOf(k)){lazyLoad(k[0])}
  else if(route==='slides'&&byId[k]&&deckOf(k)){
  let dest=Number(t);
  main.innerHTML=slidesPage(byId[k]);
@@ -480,6 +493,7 @@ function render(){
  if(Number.isInteger(dest)){const hash=location.hash;goSection(dest);document.fonts.ready.then(()=>{if(location.hash===hash)goSection(dest)})}
  trackReading();
  }
+ else if(route==='resource'&&slideManifest.resources[k]&&!loadedSubjects[slideManifest.resources[k].course]){lazyLoad(slideManifest.resources[k].course)}
  else if(route==='resource'&&allResources().find(r=>r.id===k))main.innerHTML=resourcePage(allResources().find(r=>r.id===k));
  else if(route==='saved'){let a=topics.filter(l=>S.saved.includes(l.id));main.innerHTML=crumb('Saved')+head('Saved lessons')+(a.length?'<div class="rows">'+a.map(l=>row(l,true)).join('')+'</div>':empty('Bookmark a lesson to find it here.'))}
  else if(route==='progress')main.innerHTML=progress();
