@@ -1043,7 +1043,7 @@ function anyaCaption(solved, total) {
 }
 function anyaHTML(solved, total, small) {
   return '<figure class="anya' + (small ? ' anyaSmall' : '') + '">' +
-    '<img src="' + ANYA_IMG + '" alt="أنيا، بنت أنمي بشعر وردي بتشجعك تذاكر" width="440" height="440" loading="lazy">' +
+    '<img src="' + ANYA_IMG + '" alt="أنيا، بنت أنمي بشعر وردي بتشجعك تذاكر" width="440" height="440">' +
     '<figcaption dir="rtl" lang="ar">' + escP(anyaCaption(solved, total)) + '</figcaption></figure>';
 }
 
@@ -1123,9 +1123,13 @@ function confetti(host) {
 }
 
 
-function umaruHTML(caption) {
-  return '<figure class="umaru"><img src="' + UMARU_IMG + '" alt="أومارو، بنت أنمي بهودي هامستر برتقالي ونضارة شمس، قاعدة تتفرج على شغلك" width="440" height="437" loading="lazy">' +
-    '<figcaption dir="rtl" lang="ar" data-umaru-caption>' + escP(caption || 'شغّل الكود وأنا هوريك الجداول وهي بتتغير قدامك.') + '</figcaption></figure>';
+function umaruHTML(caption, variant) {
+  // variant: 'hero' (practical list, beside Anya) or 'top' (problem page,
+  // beside the title — visible the moment any interaction opens). Both are
+  // completely static: no animation/transition/transform anywhere on them.
+  const live = variant === 'hero' ? '' : ' data-umaru-caption';
+  return '<figure class="umaru umaru-' + (variant || 'top') + '"><img src="' + UMARU_IMG + '" alt="أومارو، بنت أنمي بهودي هامستر برتقالي ونضارة شمس، قاعدة تتفرج على شغلك" width="440" height="437">' +
+    '<figcaption dir="rtl" lang="ar"' + live + '>' + escP(caption || 'شغّل الكود وأنا هوريك الجداول وهي بتتغير قدامك.') + '</figcaption></figure>';
 }
 function colBadges(c) {
   let b = '';
@@ -1247,7 +1251,8 @@ function renderList(main, helpers) {
   main.innerHTML =
     '<div class="crumb"><a href="#home">Courses</a><span aria-hidden="true">›</span>' +
     '<a href="#subject/1">Database Systems</a><span aria-hidden="true">›</span><span>العملي</span></div>' +
-    '<section class="practicalHero panel">' + anyaHTML(solved, total) +
+    '<section class="practicalHero panel"><div class="mascotPair">' + anyaHTML(solved, total) +
+    umaruHTML('وأنا أومارو، هقعد معاك في كل مسألة وأوريك الجداول وهي بتتغير.', 'hero') + '</div>' +
     '<div class="grow"><div class="eyebrow">Database · Practical · العملي</div>' +
     '<h1 dir="rtl" lang="ar">عملي الداتا بيز — اكتب SQL وشغّله هنا</h1>' +
     '<p dir="rtl" lang="ar">مسائل بنفس سطمبة الامتحان وشيت المراجعة (DDL و DML و Transactions) على SQL Server. ' +
@@ -1284,8 +1289,10 @@ function renderProblem(main, problem, helpers, opts) {
     '<div class="line"><span class="badge" dir="rtl" lang="ar">' + problem.marks + ' درجات · ' + escP(problem.level) + '</span>' +
     (solved ? '<span class="badge doneBadge" dir="rtl" lang="ar">✓ اتحلت قبل كده</span>' : '') +
     (opts.exam ? '<span class="badge examTimer" dir="rtl" lang="ar">الوقت: <b data-exam-timer>20:00</b></span>' : '') + '</div>' +
+    '<div class="probTop"><div class="grow">' +
     '<h1 class="probH" dir="rtl" lang="ar">' + escP(problem.title) + '</h1>' +
-    '<div class="probPrompt" dir="rtl" lang="ar">' + escP(problem.prompt).replaceAll('\n', '<br>') + '</div>' +
+    '<div class="probPrompt" dir="rtl" lang="ar">' + escP(problem.prompt).replaceAll('\n', '<br>') + '</div></div>' +
+    umaruHTML() + '</div>' +
     '<details class="seedBox"><summary dir="rtl" lang="ar">الجداول الجاهزة في المسألة دي</summary>' +
     '<div data-seed-preview><p class="muted" dir="rtl" lang="ar">بنجهّز الجداول…</p></div></details>' +
     editorHTML(problem.id, code, 'اكتب كود SQL هنا') +
@@ -1298,7 +1305,7 @@ function renderProblem(main, problem, helpers, opts) {
     '</div>' +
     '<p class="sessionNote" dir="rtl" lang="ar">الداتابيز بتفضل عايشة بين كل تشغيلة والتانية: اعمل INSERT وشغّل تاني هتلاقي بياناتك لسه موجودة، حتى لو قفلت الصفحة وفتحتها. «تحقق» بس هو اللي بيجرّب على نسخة نضيفة عشان التصحيح يبقى عادل، و«إعادة تعيين الجداول» بترجع كل حاجة لبداية المسألة.</p>' +
     '<div data-output aria-live="polite"></div>' +
-    '<section class="dbViz" aria-label="شكل الداتابيز دلوقتي"><div class="dbVizHead">' + umaruHTML() +
+    '<section class="dbViz" aria-label="شكل الداتابيز دلوقتي"><div class="dbVizHead">' +
     '<div class="grow"><h3 dir="rtl" lang="ar">شكل الداتابيز دلوقتي</h3>' +
     '<p class="muted" dir="rtl" lang="ar">كل جدول هتعمله وكل صف هتدخّله هيبان هنا، والجديد بيتلوّن أخضر والمعدّل أصفر والمحذوف بيبان مشطوب.</p></div></div>' +
     '<div data-viz><p class="muted" dir="rtl" lang="ar">بنجهّز الداتابيز…</p></div></section>' +

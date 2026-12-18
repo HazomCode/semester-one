@@ -516,7 +516,7 @@ function practicalPage(sub){
  practicalLoading=true;
  main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">بنجهّز العملي…</h3><p class="muted" dir="rtl" lang="ar">بنحمّل المسائل ومحرر SQL، ثواني</p></div>'+tag('Loading')+'</div>';
  const script=document.createElement('script');
- script.src='practical.js?v=viz2day1';
+ script.src='practical.js?v=imgstatic1';
  script.onload=()=>{practicalLoading=false;if(location.hash.startsWith('#practical'))render()};
  script.onerror=()=>{practicalLoading=false;
   main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">التحميل فشل</h3><p class="muted" dir="rtl" lang="ar">اتأكد من النت وحاول تاني</p></div><div class="pair"><button class="btn primary" onclick="render()">Retry</button></div></div>'};
@@ -540,6 +540,7 @@ function render(){
   let s=['home','quiz','practical','cards','saved','progress'][i];
   let label=name==='العملي'?'<span dir="rtl" lang="ar">العملي</span><span class="navBadge" dir="rtl" lang="ar">'+(practicalOpen()?'<span data-practical-countdown>'+practicalCountdownText()+'</span>':'انتهت')+'</span>':name;
   return A(s,label,active==s?'active':'')}).join('');
+ main.classList.toggle('noPageAnim',route==='practical');
  bar();scrollTo(0,0);
  document.documentElement.style.setProperty('--size',(S.size||17)+'px');
  document.title='شرح · '+(byId[k]?.title||subjects[k]?.[0]||({saved:'Saved',quiz:'Practice',cards:'Flashcards',written:'Problems',progress:'Progress',practical:'عملي الداتا بيز'})[route]||'Semester One');
