@@ -194,6 +194,50 @@ footer.wrap{padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px}
 @media(max-width:870px){
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cover{height:138px}.top{gap:20px}nav{gap:16px}#searchBtn{width:38px;background:none;border-color:transparent}#searchBtn span,kbd{display:none}#searchBtn svg{width:21px}.intro .cover{display:none}.reading{display:block}.toc{position:static;max-height:none;display:flex;gap:7px;white-space:nowrap;padding:14px 0 6px;scrollbar-width:none}.toc div{display:none}.toc a{padding:8px 10px;gap:6px;background:var(--panel);border:1px solid var(--line)}.toc a.current{border-color:var(--a)}article{margin:auto;max-width:none}.overview .meta{font-size:14px}.readerbar{padding:12px 0}
 }
+/* relation/result tables (Database) */
+.vizRelTable{margin-top:12px}
+.vizRelName{font:700 13.5px Consolas,monospace;color:var(--a);margin-bottom:5px}
+.vizTable.vizData td:first-child{font-weight:400;color:var(--copy);white-space:normal}
+.vizTable.vizData th.hl,.vizTable.vizData td.hl{background:var(--soft)}
+.vizTable.vizData tr.hl td{background:var(--soft);color:var(--ink);font-weight:700}
+.vizTable.vizData tr.dim td{opacity:.42}
+/* ER diagram */
+.vizER{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.vizEntity{border:2px solid var(--a);border-radius:13px;overflow:hidden;background:var(--paper)}
+.vizEntity.weak{border-style:double;border-width:4px}
+.vizEntityName{padding:9px 13px;background:var(--a);color:var(--panel);font:700 14.5px Consolas,monospace;text-align:center;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.dark .vizEntityName{color:#112820}
+.vizWeakTag{font:700 10.5px Arial;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#ffffff33}
+.vizAttrs{display:flex;flex-wrap:wrap;gap:6px;padding:11px}
+.vizAttr{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);font:13px Consolas,monospace;color:var(--copy)}
+.vizAttr i{font:700 10px Arial;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--a)}
+.vizAttr.key{border-color:var(--a);background:var(--soft);color:var(--ink);font-weight:700}
+.vizAttr.key span{text-decoration:underline;text-underline-offset:3px}
+.vizAttr.partial span{text-decoration:underline dashed;text-underline-offset:3px}
+.vizAttr.derived{border-style:dashed}
+.vizAttr.multi{border-style:double;border-width:3px}
+.vizRels{display:flex;flex-direction:column;gap:8px;margin-top:13px}
+.vizRel{display:flex;align-items:center;gap:9px;width:100%;padding:10px 13px;border-radius:11px;flex-wrap:wrap}
+.vizRelEnd{font:700 13.5px Consolas,monospace;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.vizRelEnd i{font:700 10px Arial;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.vizRelLine{flex:1 1 18px;border-top:2px solid var(--a);opacity:.55;min-width:14px}
+.vizRelDiamond{font:700 13px Consolas,monospace;color:var(--a);padding:7px 14px;border:2px solid var(--a);transform:rotate(0deg);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);background:var(--soft)}
+.vizCard{font:700 13px Consolas,monospace;color:var(--panel);background:var(--a);padding:3px 9px;border-radius:999px}
+.dark .vizCard{color:#112820}
+.vizRelAttrs{font:12.5px Consolas,monospace;color:var(--sub)}
+/* schema tables */
+.vizSchema{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:start}
+.vizSchemaTable{border:1.5px solid var(--line);border-radius:13px;overflow:hidden;background:var(--paper)}
+.vizSchemaName{padding:9px 13px;background:var(--soft);color:var(--a);font:700 14.5px Consolas,monospace;border-bottom:1.5px solid var(--line)}
+.vizSchemaCol{display:flex;align-items:center;gap:7px;width:100%;padding:7px 13px;border:0;border-bottom:1px solid var(--line);border-radius:0;font:13.5px Consolas,monospace;color:var(--copy);text-align:left;flex-wrap:wrap}
+.vizSchemaCol:last-child{border-bottom:0}
+.vizSchemaCol.pk{color:var(--ink);font-weight:700}
+.vizSchemaCol.pk>span:first-child{text-decoration:underline;text-underline-offset:3px}
+.vizColType{color:var(--sub);font-size:12px}
+.vizKeyBadge{font:700 10px Arial;letter-spacing:.05em;padding:2px 6px;border-radius:5px;background:var(--a);color:var(--panel)}
+.dark .vizKeyBadge{color:#112820}
+.vizKeyBadge.fk{background:var(--hover);color:var(--a);border:1px solid var(--a)}
+.vizRef{color:var(--sub);font-size:12px}
 @media(max-width:690px){
  .wrap{width:91%}.top{height:auto;flex-wrap:wrap;gap:3px;padding-top:11px}.brand{font-size:22px}.brand img{width:31px}.tools{gap:4px}nav{order:3;width:100%;justify-content:space-between;gap:7px;height:46px;overflow-x:auto;scrollbar-width:none}nav a{font-size:14px;flex:none}nav a.active:after{bottom:0;height:2px}
  main.wrap{margin:27px auto 43px}.overview{align-items:start;flex-direction:column;gap:19px;margin-bottom:21px}.overview .meta{margin-top:6px}.language{justify-content:space-between;width:100%}.language span{font-size:13px}.switch button{font-size:13px;padding:5px 11px;min-height:31px}
@@ -309,13 +353,15 @@ html:has(.reading){overflow-anchor:none}
 .vizAccessRow.no span[aria-hidden]{color:var(--red);font-weight:700}
 .vizAccessRow.no{opacity:.82}
 /* memory diagram */
-.vizMem{position:relative;display:flex;gap:clamp(28px,7vw,72px);padding:6px 2px}
+.vizMem{position:relative;display:flex;gap:clamp(36px,7vw,80px);padding:26px 2px 14px}
 .vizArrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
 .vizArrow{fill:none;stroke:var(--a);stroke-width:2.2;opacity:.75}
 .vizArrow.lit{stroke-width:3.4;opacity:1}
 .vizHeadPath{fill:var(--a)}
 .vizArrowLabel{fill:var(--a);font:700 12px Consolas,monospace}
 .vizArrowLabel.lit{font-size:13.5px}
+.vizArrowLabelBg{fill:var(--panel);stroke:var(--line);stroke-width:1;opacity:.96}
+.vizArrowLabelBg.lit{stroke:var(--a);stroke-width:1.6}
 .vizZone{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
 .vizZoneName{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);text-align:center}
 .vizCell{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:10px 13px;border-radius:11px;border:1.5px solid var(--line);background:var(--paper);position:relative;z-index:1;text-align:left;width:100%}
@@ -329,7 +375,7 @@ html:has(.reading){overflow-anchor:none}
 .vizCellAddr{font:11.5px Consolas,monospace;color:var(--sub)}
 /* single-zone diagrams (linked nodes, one array) flow in a wrapping row
    so pointer arrows stay short instead of crossing full-width cells */
-.vizMem.single .vizZone{flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:26px 34px}
+.vizMem.single .vizZone{flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:52px 56px}
 .vizMem.single .vizZoneName{flex:1 1 100%}
 .vizMem.single .vizCell{flex:1 1 138px;max-width:225px;width:auto}
 /* stepper */
@@ -367,7 +413,9 @@ html:has(.reading){overflow-anchor:none}
  .vizCompare{grid-template-columns:1fr}
  .vizVs{justify-self:center}
  .vizClassWrap{grid-template-columns:1fr}
- .vizMem{gap:34px}
+ .vizMem{gap:44px}
+ .vizMem.single .vizZone{gap:48px 40px}
+ .vizMem.single .vizCell{flex-basis:118px}
  .vizCell{padding:8px 10px}
  .vizCellValue{font-size:15px}
  .vizBar{grid-template-columns:minmax(78px,38%) 1fr auto;gap:8px}

@@ -1,7 +1,7 @@
 // Visualization layer: original, data-driven diagrams + interactives.
 // A slide/problem carries a `visual` spec; vizHTML(spec, id) renders it.
 // Types: concept | flow | compare | table | bars | class | memory |
-//        stepper | array | anatomy. No libraries, works offline,
+//        stepper | array | anatomy | er | schema. No libraries, works offline,
 // light/dark via CSS variables, labels are real text (accessible).
 'use strict';
 const vizSpecs={},vizState={};
@@ -25,9 +25,17 @@ function vizDrawArrows(scope){
   let arrows=[];try{arrows=JSON.parse(mem.dataset.arrows||'[]')}catch{return}
   const box=mem.getBoundingClientRect();
   svg.setAttribute('viewBox',`0 0 ${Math.max(box.width,1)} ${Math.max(box.height,1)}`);
-  svg.querySelectorAll('.vizArrow,.vizArrowLabel').forEach(n=>n.remove());
+  svg.querySelectorAll('.vizArrow,.vizArrowLabel,.vizArrowLabelBg').forEach(n=>n.remove());
   const NS='http://www.w3.org/2000/svg';
-  arrows.forEach(([from,to,label])=>{
+  // Cell rects (in svg coords) so labels can avoid covering boxes.
+  const cellRects=[...mem.querySelectorAll('.vizCell')].map(c=>{
+   const r=c.getBoundingClientRect();
+   return {x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height};
+  });
+  const placed=[]; // label rects already positioned
+  const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*
+                       Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+  arrows.forEach(([from,to,label],ai)=>{
    const a=mem.querySelector(`[data-cell="${CSS.escape(from)}"]`),b=mem.querySelector(`[data-cell="${CSS.escape(to)}"]`);
    if(!a||!b)return;
    const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
@@ -36,18 +44,44 @@ function vizDrawArrows(scope){
    const dir=(rb.left+rb.width/2)>=(ra.left+ra.width/2)?1:-1;
    const x1=(dir>0?ra.right:ra.left)-box.left;
    const x2=(dir>0?rb.left:rb.right)-box.left;
-   const bend=Math.max(22,Math.abs(x2-x1)/2);
+   const bend=Math.max(26,Math.abs(x2-x1)/2);
    const p=document.createElementNS(NS,'path');
    p.setAttribute('d',`M${x1} ${y1} C ${x1+bend*dir} ${y1}, ${x2-bend*dir} ${y2}, ${x2-3*dir} ${y2}`);
    p.setAttribute('class','vizArrow');p.dataset.from=from;p.dataset.to=to;
    p.setAttribute('marker-end','url(#vizHead)');
    svg.appendChild(p);
    if(label){
+    // Shorten very long labels; full meaning stays in the step note.
+    const text=label.length>14?label.replace(/->next$/,'→').replace(/next$/,'→'):label;
     const t=document.createElementNS(NS,'text');
-    t.setAttribute('x',(x1+x2)/2);t.setAttribute('y',Math.min(y1,y2)-7);
     t.setAttribute('class','vizArrowLabel');t.setAttribute('text-anchor','middle');
-    t.dataset.from=from;t.dataset.to=to;t.textContent=label;
+    t.dataset.from=from;t.dataset.to=to;t.textContent=text;
     svg.appendChild(t);
+    const bb=t.getBBox(),w=bb.width+14,h=bb.height+8;
+    // Anchor near the curve midpoint, then search offsets for a spot that
+    // overlaps neither cells nor previously placed labels.
+    const mx=(x1+x2)/2,my=(y1+y2)/2;
+    let best=null;
+    for(const dy of [-16,22,-34,40,-52,58,-70,76,-92,98]){
+     for(const dx of [0,-40,40,-80,80,-130,130,-190,190,-260,260,-340,340]){
+      const cand={x:mx+dx-w/2,y:my+dy-h/2,w,h};
+      let score=Math.abs(dy)*2+Math.abs(dx);
+      for(const r of cellRects)score+=overlap(cand,r)*20;
+      for(const r of placed)score+=overlap(cand,r)*40;
+      if(cand.x<2)score+=(2-cand.x)*6;
+      if(cand.x+w>box.width-2)score+=(cand.x+w-box.width+2)*6;
+      if(!best||score<best.score)best={...cand,score};
+     }
+    }
+    placed.push(best);
+    const bg=document.createElementNS(NS,'rect');
+    bg.setAttribute('x',best.x);bg.setAttribute('y',best.y);
+    bg.setAttribute('width',w);bg.setAttribute('height',h);bg.setAttribute('rx',h/2);
+    bg.setAttribute('class','vizArrowLabelBg');bg.dataset.from=from;bg.dataset.to=to;
+    svg.insertBefore(bg,t);
+    t.setAttribute('x',best.x+w/2);
+    t.setAttribute('y',best.y+h/2);
+    t.setAttribute('dominant-baseline','central');
    }
   });
  });
@@ -56,10 +90,10 @@ function vizCellTap(btn){
  const mem=btn.closest('.vizMem'),id=btn.dataset.cell;
  const was=btn.classList.contains('lit');
  mem.querySelectorAll('.vizCell').forEach(c=>c.classList.remove('lit'));
- mem.querySelectorAll('.vizArrow,.vizArrowLabel').forEach(p=>p.classList.remove('lit'));
+ mem.querySelectorAll('.vizArrow,.vizArrowLabel,.vizArrowLabelBg').forEach(p=>p.classList.remove('lit'));
  if(was)return;
  btn.classList.add('lit');
- mem.querySelectorAll('.vizArrow,.vizArrowLabel').forEach(p=>{
+ mem.querySelectorAll('.vizArrow,.vizArrowLabel,.vizArrowLabelBg').forEach(p=>{
   if(p.dataset.from===id||p.dataset.to===id){
    p.classList.add('lit');
    const other=p.dataset.from===id?p.dataset.to:p.dataset.from;
@@ -74,12 +108,21 @@ function vizPick(btn){
  const out=wrap.querySelector('.vizDetail');
  if(out&&btn.dataset.detail)out.innerHTML=btn.dataset.detail;
 }
+// Relation/result table: {name?,cols,rows,hlRows?,hlCols?,dimRows?}
+function vizTableInner(t){
+ const hlR=new Set(t.hlRows||[]),hlC=new Set(t.hlCols||[]),dim=new Set(t.dimRows||[]);
+ return `<div class="vizRelTable">${t.name?`<div class="vizRelName" dir="ltr">${vEsc(t.name)}</div>`:''}
+ <div class="vizTableWrap"><table class="vizTable vizData"><thead><tr>${t.cols.map((c,j)=>`<th dir="auto" class="${hlC.has(j)?'hl':''}">${vEsc(c)}</th>`).join('')}</tr></thead>
+ <tbody>${t.rows.map((r,i)=>`<tr class="${hlR.has(i)?'hl':''}${dim.has(i)?' dim':''}">${r.map((c,j)=>`<td dir="auto" class="${hlC.has(j)?'hl':''}">${vEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
 function vizStepperHTML(id){
  const spec=vizSpecs[id],i=vizState[id]||0,step=spec.steps[i];
  const code=spec.code.map((line,j)=>`<span class="vizCodeLine${j===step.line?' current':''}">${vEsc(line)||' '}</span>`).join('');
  return `<div class="vizStepCode" dir="ltr" aria-label="Code being traced">${code}</div>
  ${step.zones?vizCells(step.zones,step.arrows,step.highlight):''}
  ${step.array?vizArrayInner(step.array):''}
+ ${step.table?vizTableInner(step.table):''}
+ ${step.tables?step.tables.map(vizTableInner).join(''):''}
  <p class="vizStepNote" dir="rtl" lang="ar" aria-live="polite">${vEsc(step.note||'')}</p>
  ${step.output?`<div class="vizOutput" dir="ltr">output&nbsp; <b>${vEsc(step.output)}</b></div>`:''}
  <div class="vizControls">
@@ -124,8 +167,42 @@ const vizRenderers={
   </button>`).join('<span class="vizVs" aria-hidden="true">vs</span>')}</div>
   ${s.verdict?`<div class="vizVerdict" dir="auto">${vEsc(s.verdict)}</div>`:''}
   <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.left.detail||'')}</p></div>`,
- table:s=>`<div class="vizTableWrap"><table class="vizTable"><thead><tr>${s.cols.map(c=>`<th dir="auto">${vEsc(c)}</th>`).join('')}</tr></thead>
-  <tbody>${s.rows.map(r=>`<tr>${r.map(c=>`<td dir="auto">${vEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+ table:s=>vizTableInner(s)+(s.note?`<p class="vizNote" dir="auto">${vEsc(s.note)}</p>`:''),
+ er:s=>`<div class="vizPickWrap"><div class="vizER">${(s.entities||[]).map(e=>`
+   <div class="vizEntity${e.weak?' weak':''}" role="group" aria-label="Entity ${vEsc(e.name)}${e.weak?', weak entity':''}">
+    <div class="vizEntityName" dir="ltr">${vEsc(e.name)}${e.weak?'<span class="vizWeakTag">weak</span>':''}</div>
+    <div class="vizAttrs">${(e.attrs||[]).map(a=>{
+      const at=typeof a==='string'?{n:a}:a,kind=at.kind||'normal';
+      const tag={key:'PK',partial:'partial key',derived:'derived',multi:'multivalued',composite:'composite'}[kind];
+      return `<button type="button" class="vizPick vizAttr ${kind}" data-detail="${vEsc(at.detail||at.n+(tag?' — '+tag:''))}" onclick="vizPick(this)" aria-pressed="false"><span dir="ltr">${vEsc(at.n)}</span>${tag?`<i>${tag}</i>`:''}</button>`;
+    }).join('')}</div>
+   </div>`).join('')}</div>
+  ${(s.rels||[]).length?`<div class="vizRels">${s.rels.map(r=>`
+   <button type="button" class="vizPick vizRel" data-detail="${vEsc(r.detail||r.name)}" onclick="vizPick(this)" aria-pressed="false">
+    <span class="vizRelEnd" dir="ltr">${vEsc(r.a)}${r.aPart?`<i>${vEsc(r.aPart)}</i>`:''}</span>
+    <span class="vizRelLine" aria-hidden="true"></span>
+    <span class="vizRelDiamond" dir="ltr">${vEsc(r.name)}</span>
+    <span class="vizRelLine" aria-hidden="true"></span>
+    <span class="vizRelEnd" dir="ltr">${vEsc(r.b)}${r.bPart?`<i>${vEsc(r.bPart)}</i>`:''}</span>
+    ${r.card?`<b class="vizCard" dir="ltr">${vEsc(r.card)}</b>`:''}
+    ${(r.attrs||[]).length?`<span class="vizRelAttrs" dir="ltr">${r.attrs.map(vEsc).join(' · ')}</span>`:''}
+   </button>`).join('')}</div>`:''}
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.detail||'Tap an attribute or relationship · دوس على أي أتريبيوت أو علاقة')}</p></div>`,
+ schema:s=>`<div class="vizPickWrap"><div class="vizSchema">${(s.tables||[]).map(t=>`
+   <div class="vizSchemaTable" role="group" aria-label="Table ${vEsc(t.name)}">
+    <div class="vizSchemaName" dir="ltr">${vEsc(t.name)}</div>
+    ${(t.cols||[]).map(c=>{
+      const col=typeof c==='string'?{n:c}:c;
+      const badges=[col.pk?'PK':null,col.fk?'FK':null].filter(Boolean);
+      const detail=col.detail||col.n+(col.pk?' — primary key':'')+(col.fk?' — foreign key'+(col.ref?' → '+col.ref:''):'')+(col.type?' · '+col.type:'');
+      return `<button type="button" class="vizPick vizSchemaCol${col.pk?' pk':''}${col.fk?' fk':''}" data-detail="${vEsc(detail)}" onclick="vizPick(this)" aria-pressed="false">
+       <span dir="ltr">${vEsc(col.n)}</span>${col.type?`<span class="vizColType" dir="ltr">${vEsc(col.type)}</span>`:''}
+       ${badges.map(b=>`<b class="vizKeyBadge ${b.toLowerCase()}">${b}</b>`).join('')}
+       ${col.ref?`<span class="vizRef" dir="ltr">→ ${vEsc(col.ref)}</span>`:''}
+      </button>`;
+    }).join('')}
+   </div>`).join('')}</div>
+  <p class="vizDetail" dir="auto" aria-live="polite">${vEsc(s.detail||'Tap a column · دوس على أي عمود')}</p></div>`,
  bars:s=>{const max=s.max||Math.max(...s.items.map(x=>x[1]));
   return `<div class="vizPickWrap"><div class="vizBars">${s.items.map(([label,val,detail])=>`
    <button type="button" class="vizPick vizBar" data-detail="${vEsc(detail||label+': '+val)}" onclick="vizPick(this)" aria-pressed="false">
