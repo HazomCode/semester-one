@@ -116,7 +116,10 @@ footer{flex-wrap:wrap;gap:14px}
 .practicalHero{display:flex;gap:28px;align-items:flex-start;position:relative;overflow:hidden}
 .mascotPair{display:flex;gap:18px;flex:none;align-items:flex-start}
 .probTop{display:flex;gap:22px;align-items:flex-start}
-.practicalHero h1{font-family:Kufi,Arab,serif;font-size:clamp(26px,3.4vw,38px);letter-spacing:0;margin:6px 0 10px}
+.practicalHero h1{font-family:Kufi,Arab,serif;font-size:clamp(26px,3.4vw,38px);letter-spacing:0;
+ line-height:1.4;margin:6px 0 10px;text-wrap:balance}
+.practicalHero .heroLine{display:block}
+.practicalHero h1 bdi{unicode-bidi:isolate}
 .practicalHero p{color:var(--copy);font-family:Arab,Arial;line-height:1.9;max-width:640px}
 .anya{margin:0;flex:none;width:190px;text-align:center}
 .anya img{width:190px;height:190px;object-fit:cover;border-radius:20px;border:3px solid #f3c6d3;
@@ -225,11 +228,35 @@ footer{flex-wrap:wrap;gap:14px}
 .whatHappened{font-family:Arab,Arial;line-height:1.85;background:var(--soft);color:var(--copy);
  border-radius:12px;padding:12px 18px;margin:12px 0}
 .whatHappened ul{margin:6px 0 2px;padding-inline-start:20px}
-.dbCards{display:grid;gap:16px;margin-top:12px}
-.dbCard{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.dbCards{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px}
+.dbCard{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel);min-width:0}
 .dbCard.tableNew{border-color:#3e9d86;box-shadow:0 0 0 3px #3e9d8633}
 .dbCard.tableDropped{opacity:.65;border-style:dashed}
 .dbCardHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.schemaBox{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--hover);padding:12px 14px}
+.dark .schemaBox{background:#14201d}
+.schemaTitle{font-family:Arab,Arial;font-weight:700;font-size:14.5px;color:var(--a);margin-bottom:9px}
+.schemaWrap{overflow-x:auto}
+.schemaTable{border-collapse:collapse;width:100%;min-width:520px;font-family:Arab,Arial}
+.schemaTable th{text-align:right;font-size:13px;color:var(--sub);padding:6px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.schemaTable td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.schemaTable tbody tr:last-child td{border-bottom:0}
+.schemaCol{font:700 14px Consolas,monospace;color:var(--ink);text-align:left;white-space:nowrap;unicode-bidi:isolate}
+.schemaType{font:700 13px Consolas,monospace;color:var(--a);text-align:left;white-space:nowrap;unicode-bidi:isolate}
+.schemaAttrs{text-align:left;unicode-bidi:isolate}
+.schemaAttrs .colBadge{font-size:11.5px;padding:2px 9px;margin:2px 4px 2px 0}
+.colBadge.identity{background:#e6def7;color:#4b3485;border-color:#c4b2e8}
+.colBadge.uniq{background:#d9f2e4;color:#14532d;border-color:#7fc79b}
+.colBadge.dflt{background:#fdf0d3;color:#6b4a12;border-color:#e5c07b}
+.colBadge.chk{background:#fbecec;color:#7c2329;border-color:#e5a3a8}
+.colBadge.cname{background:transparent;color:var(--sub);border-style:dashed}
+.colBadge.nullBadge{opacity:.65}
+.dark .colBadge.identity{background:#2d2447;color:#cdbcf5;border-color:#55448c}
+.dark .colBadge.uniq{background:#17352a;color:#b9f0d2;border-color:#2f6b52}
+.dark .colBadge.dflt{background:#38301c;color:#f3ddae;border-color:#6b5a2e}
+.dark .colBadge.chk{background:#3a2023;color:#ffc9c8;border-color:#6e3538}
+.schemaCons{font-family:Arab,Arial;font-size:13.5px;color:var(--copy);margin:10px 0 0;line-height:1.8}
+.schemaCons span{font-family:Consolas,monospace;font-size:12.5px;unicode-bidi:isolate}
 .dbCardHead .muted{font-family:Arab,Arial;font-size:13.5px}
 .dbTableName{font:700 17px Consolas,monospace;color:var(--a);direction:ltr}
 .dbCard .sqlTableWrap{margin-top:10px}
@@ -254,6 +281,14 @@ footer{flex-wrap:wrap;gap:14px}
 .gutter span.errLine{background:#c0392b;color:#fff;font-weight:700;border-radius:4px}
 @media(max-width:690px){
  .dbViz{padding:14px}
+ .schemaBox{padding:10px}
+ .schemaTable{min-width:0;table-layout:fixed}
+ .schemaTable th:nth-child(1){width:30%}.schemaTable th:nth-child(2){width:30%}.schemaTable th:nth-child(3){width:40%}
+ .schemaCol,.schemaType{font-size:12.5px}
+ .schemaTable th,.schemaTable td{padding:7px 6px}
+ .schemaCol{white-space:normal;overflow-wrap:anywhere}
+ .schemaType{white-space:normal;overflow-wrap:anywhere}
+ .schemaAttrs .colBadge{white-space:normal}
  .dbVizHead{flex-direction:column;text-align:center}
  .umaru{width:104px}.umaru img{width:104px;height:103px}
  .umaru figcaption{font-size:12.5px;line-height:1.6;min-height:118px;padding:7px 8px}

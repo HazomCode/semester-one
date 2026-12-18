@@ -144,6 +144,12 @@ function translate(stmt, ctx) {
   }
 
   let note = null;
+  // SQLite cannot ADD a UNIQUE column after creation; T-SQL can. Accept the
+  // statement, keep UNIQUE in the attributes registry, note the limit.
+  if (/^\s*ALTER\s+TABLE\s+\S+\s+ADD\b/i.test(s) && /\bUNIQUE\b/i.test(s)) {
+    s = s.replace(/\bUNIQUE\b/gi, ' ');
+    note = 'الأمر صح في SQL Server. محرك التدريب هنا مش بيفرض UNIQUE على عمود اتضاف بعد إنشاء الجدول، بس الـ Attribute باين في شكل الجدول زي ما كتبته.';
+  }
   // @@TRANCOUNT -> current depth literal
   s = s.replace(/@@TRANCOUNT/gi, String(ctx.tranDepth || 0));
   // [bracketed] identifiers -> "quoted"
@@ -210,6 +216,177 @@ function friendlyError(msg) {
   return { raw: m, hint: hint || 'اقرا رسالة الخطأ كويس — غالبًا بتقولك المشكلة فين بالظبط.' };
 }
 
+/* ================= Schema registry (original T-SQL attributes) =================
+   SQLite forgets NVARCHAR(50)/DECIMAL(10,2)/IDENTITY/CHECK text, so we parse
+   the student's own CREATE/ALTER statements (and the seed DDL) into a
+   registry that travels with the session DB. The viz panel merges it with
+   PRAGMA info to show every attribute exactly as written. */
+const cleanIdent = s => String(s || '').trim().replace(/^\[|\]$/g, '').replace(/^"|"$/g, '');
+function splitTopLevel(s) {
+  const parts = []; let cur = '', depth = 0, inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { cur += c; if (c === "'") { if (s[i + 1] === "'") { cur += s[++i]; } else inStr = false; } continue; }
+    if (c === "'") { inStr = true; cur += c; continue; }
+    if (c === '(') depth++;
+    if (c === ')') depth--;
+    if (c === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+function parenAt(s, openIdx) {
+  let depth = 0, inStr = false;
+  for (let i = openIdx; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { if (c === "'") { if (s[i + 1] === "'") i++; else inStr = false; } continue; }
+    if (c === "'") inStr = true;
+    else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return { inner: s.slice(openIdx + 1, i), end: i };
+  }
+  return { inner: s.slice(openIdx + 1), end: s.length - 1 };
+}
+const TYPE_RE = /^(NVARCHAR|VARCHAR|NCHAR|CHAR|DECIMAL|NUMERIC|BIGINT|SMALLINT|TINYINT|INT|BIT|DATETIME2|DATETIME|DATE|TIME|FLOAT|REAL|MONEY|NTEXT|TEXT|UNIQUEIDENTIFIER)\b\s*(\(\s*(?:\d+|MAX)\s*(?:,\s*\d+\s*)?\))?/i;
+function parseColumnDef(def) {
+  const m = def.match(/^\s*(?:\[([^\]]+)\]|"([^"]+)"|(\w+))\s+([\s\S]+)$/);
+  if (!m) return null;
+  const col = { name: m[1] || m[2] || m[3], type: '', identity: null, primaryKey: false,
+    unique: false, notNull: false, nullable: null, default: null, check: null,
+    references: null, constraintNames: [] };
+  let rest = m[4].trim();
+  const tm = rest.match(TYPE_RE);
+  if (tm) {
+    col.type = (tm[1] + (tm[2] ? tm[2].replace(/\s+/g, '') : '')).toUpperCase();
+    rest = rest.slice(tm[0].length);
+  }
+  let cm;
+  const nameRe = /\bCONSTRAINT\s+(?:\[([^\]]+)\]|(\w+))/gi;
+  while ((cm = nameRe.exec(rest))) col.constraintNames.push(cm[1] || cm[2]);
+  if ((cm = rest.match(/\bIDENTITY\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/i))) col.identity = 'IDENTITY(' + cm[1] + ',' + cm[2] + ')';
+  else if (/\bIDENTITY\b/i.test(rest)) col.identity = 'IDENTITY(1,1)';
+  if (/\bPRIMARY\s+KEY\b/i.test(rest)) col.primaryKey = true;
+  if (/\bUNIQUE\b/i.test(rest)) col.unique = true;
+  if (/\bNOT\s+NULL\b/i.test(rest)) { col.notNull = true; col.nullable = false; }
+  else if (/\bNULL\b/i.test(rest)) col.nullable = true;
+  if ((cm = rest.match(/\bDEFAULT\s+(\((?:[^()]|\([^()]*\)) *\)|N?'(?:[^']|'')*'|-?\d+(?:\.\d+)?|\w+\s*\(\s*\)|\w+)/i)))
+    col.default = cm[1].replace(/\s+/g, ' ').trim();
+  const chk = rest.match(/\bCHECK\s*\(/i);
+  if (chk) col.check = parenAt(rest, chk.index + chk[0].length - 1).inner.replace(/\s+/g, ' ').trim();
+  if ((cm = rest.match(/\bREFERENCES\s+(?:\[?\w+\]?\.)?\[?(\w+)\]?\s*(?:\(\s*\[?(\w+)\]?\s*\))?/i))) {
+    col.references = { table: cm[1], column: cm[2] || null };
+    const act = rest.match(/\bON\s+(DELETE|UPDATE)\s+(CASCADE|SET\s+NULL|SET\s+DEFAULT|NO\s+ACTION)/i);
+    if (act) col.references.action = 'ON ' + act[1].toUpperCase() + ' ' + act[2].toUpperCase().replace(/\s+/g, ' ');
+  }
+  return col;
+}
+function parseTableConstraint(def) {
+  let rest = def.trim(), name = null, m;
+  if ((m = rest.match(/^CONSTRAINT\s+(?:\[([^\]]+)\]|(\w+))\s+/i))) { name = m[1] || m[2]; rest = rest.slice(m[0].length); }
+  const colsOf = s => splitTopLevel(s).map(c => cleanIdent(c.replace(/\b(ASC|DESC)\b/gi, '')));
+  if ((m = rest.match(/^PRIMARY\s+KEY\s*(?:CLUSTERED|NONCLUSTERED)?\s*\(/i)))
+    return { kind: 'PRIMARY KEY', name, columns: colsOf(parenAt(rest, m[0].length - 1).inner) };
+  if ((m = rest.match(/^UNIQUE\s*(?:CLUSTERED|NONCLUSTERED)?\s*\(/i)))
+    return { kind: 'UNIQUE', name, columns: colsOf(parenAt(rest, m[0].length - 1).inner) };
+  if ((m = rest.match(/^CHECK\s*\(/i)))
+    return { kind: 'CHECK', name, check: parenAt(rest, m[0].length - 1).inner.replace(/\s+/g, ' ').trim() };
+  if ((m = rest.match(/^FOREIGN\s+KEY\s*\(/i))) {
+    const p = parenAt(rest, m[0].length - 1);
+    const ref = rest.slice(p.end).match(/\bREFERENCES\s+(?:\[?\w+\]?\.)?\[?(\w+)\]?\s*(?:\(\s*\[?(\w+)\]?\s*\))?/i);
+    return { kind: 'FOREIGN KEY', name, columns: colsOf(p.inner),
+      references: ref ? { table: ref[1], column: ref[2] || null } : null };
+  }
+  return null;
+}
+function applyConstraintToColumns(table, con) {
+  const find = n => table.columns.find(c => c.name.toLowerCase() === String(n).toLowerCase());
+  if (con.kind === 'PRIMARY KEY') (con.columns || []).forEach(n => { const c = find(n); if (c) { c.primaryKey = true; if (con.name) c.constraintNames.push(con.name); } });
+  if (con.kind === 'UNIQUE') (con.columns || []).forEach(n => { const c = find(n); if (c) { c.unique = true; if (con.name) c.constraintNames.push(con.name); } });
+  if (con.kind === 'FOREIGN KEY') (con.columns || []).forEach(n => { const c = find(n); if (c) { c.references = con.references; if (con.name) c.constraintNames.push(con.name); } });
+  if (con.kind === 'CHECK' && con.check) {
+    // Attach a table CHECK to its column when it mentions exactly one.
+    const mentioned = table.columns.filter(c => new RegExp('\\b' + c.name + '\\b', 'i').test(con.check));
+    if (mentioned.length === 1 && !mentioned[0].check) mentioned[0].check = con.check;
+  }
+}
+function parseCreateTable(stmt) {
+  const m = stmt.match(/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:\[?\w+\]?\.)?\[?(\w+)\]?\s*\(/i);
+  if (!m) return null;
+  const body = parenAt(stmt, m[0].length - 1).inner;
+  const table = { name: m[1], columns: [], constraints: [] };
+  for (const item of splitTopLevel(body)) {
+    if (/^\s*(CONSTRAINT\b|PRIMARY\s+KEY\b|UNIQUE\b|CHECK\b|FOREIGN\s+KEY\b)/i.test(item)) {
+      const con = parseTableConstraint(item);
+      if (con) { table.constraints.push(con); continue; }
+    }
+    const col = parseColumnDef(item);
+    if (col) table.columns.push(col);
+  }
+  table.constraints.forEach(con => applyConstraintToColumns(table, con));
+  return table;
+}
+function applySchemaStatement(reg, stmt) {
+  if (!reg || !reg.tables) return false;
+  const s = String(stmt || '').trim();
+  const key = n => String(n).toLowerCase();
+  let m;
+  const created = parseCreateTable(s);
+  if (created) { reg.tables[key(created.name)] = created; return true; }
+  if ((m = s.match(/^\s*DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([\s\S]+)$/i))) {
+    splitTopLevel(m[1]).forEach(n => delete reg.tables[key(cleanIdent(n.replace(/^\[?\w+\]?\./, '')))]);
+    return true;
+  }
+  if ((m = s.match(/^\s*(?:EXEC(?:UTE)?\s+)?sp_rename\s+N?'([^']+)'\s*,\s*N?'([^']+)'/i))) {
+    if (m[1].includes('.')) {
+      const [t, c] = m[1].split('.'); const table = reg.tables[key(t)];
+      const col = table && table.columns.find(x => key(x.name) === key(c));
+      if (col) col.name = m[2];
+    } else if (reg.tables[key(m[1])]) {
+      const table = reg.tables[key(m[1])]; delete reg.tables[key(m[1])];
+      table.name = m[2]; reg.tables[key(m[2])] = table;
+    }
+    return true;
+  }
+  if ((m = s.match(/^\s*ALTER\s+TABLE\s+(?:\[?\w+\]?\.)?\[?(\w+)\]?\s+([\s\S]+)$/i))) {
+    const table = reg.tables[key(m[1])] || (reg.tables[key(m[1])] = { name: m[1], columns: [], constraints: [] });
+    const rest = m[2].trim(); let a;
+    if ((a = rest.match(/^ADD\s+(?:COLUMN\s+)?([\s\S]+)$/i))) {
+      for (const item of splitTopLevel(a[1])) {
+        if (/^\s*(CONSTRAINT\b|PRIMARY\s+KEY\b|UNIQUE\b|CHECK\b|FOREIGN\s+KEY\b)/i.test(item)) {
+          const con = parseTableConstraint(item);
+          if (con) { table.constraints.push(con); applyConstraintToColumns(table, con); }
+        } else {
+          const col = parseColumnDef(item);
+          if (col && !table.columns.some(c => key(c.name) === key(col.name))) table.columns.push(col);
+        }
+      }
+      return true;
+    }
+    if ((a = rest.match(/^DROP\s+CONSTRAINT\s+(?:\[([^\]]+)\]|(\w+))/i))) {
+      const nm = a[1] || a[2];
+      table.constraints = table.constraints.filter(c => key(c.name || '') !== key(nm));
+      table.columns.forEach(c => { c.constraintNames = c.constraintNames.filter(n => key(n) !== key(nm)); });
+      return true;
+    }
+    if ((a = rest.match(/^DROP\s+(?:COLUMN\s+)?\[?(\w+)\]?/i))) {
+      table.columns = table.columns.filter(c => key(c.name) !== key(a[1]));
+      return true;
+    }
+    if ((a = rest.match(/^ALTER\s+COLUMN\s+([\s\S]+)$/i))) {
+      const col = parseColumnDef(a[1]);
+      const old = col && table.columns.find(c => key(c.name) === key(col.name));
+      if (old) { if (col.type) old.type = col.type; if (col.nullable !== null) { old.nullable = col.nullable; old.notNull = !col.nullable; } }
+      return true;
+    }
+  }
+  return false;
+}
+function buildSchemaRegistry(code) {
+  const reg = { tables: {} };
+  for (const { text } of splitStatementsWithLines(code || '')) applySchemaStatement(reg, text);
+  return reg;
+}
+
 /* ================= Runner (engine-agnostic) =================
    adapter: { exec(sql) -> [{columns, values}], rowsModified() -> n, close() }
    sql.js in the browser, node:sqlite in the automated tests. */
@@ -258,6 +435,8 @@ function fixPositionalInsert(db, sql) {
 function runScript(db, code, opts) {
   opts = opts || {};
   const results = [];
+  const registry = opts.schemaRegistry || db.schemaRegistry || (db.schemaRegistry = { tables: {} });
+  let registryBackup = null;
   let tranDepth = 0, lastError = '', inTry = false, inCatch = false, skipToCatch = false;
   const stmts = splitStatementsWithLines(code);
   for (const { text: stmt, line } of stmts) {
@@ -277,6 +456,9 @@ function runScript(db, code, opts) {
       if (!opts.continueOnError) break; else continue;
     }
     if (t.noop !== undefined) {
+      // ALTER COLUMN / ADD|DROP CONSTRAINT are no-ops in SQLite but real
+      // schema changes in T-SQL: the attributes panel must still update.
+      applySchemaStatement(registry, stmt);
       if (t.noop) results.push({ stmt, line, type: 'msg', text: t.noop });
       if (/^\s*BEGIN\s+(TRAN|TRANSACTION)\b/i.test(stmt)) tranDepth++;
       if (/^\s*COMMIT\b/i.test(stmt) && tranDepth > 1) tranDepth--;
@@ -286,8 +468,13 @@ function runScript(db, code, opts) {
       const sql = fixPositionalInsert(db, t.sql);
       const tables = db.exec(sql);
       if (t.after) { try { db.exec(t.after); } catch (e) { /* sqlite_sequence may not exist yet */ } }
-      if (t.tran === 'begin') tranDepth = 1;
-      if (t.tran === 'commit' || t.tran === 'rollback') tranDepth = 0;
+      if (t.tran === 'begin') { tranDepth = 1; registryBackup = JSON.parse(JSON.stringify(registry)); }
+      if (t.tran === 'commit') { tranDepth = 0; registryBackup = null; }
+      if (t.tran === 'rollback') {
+        tranDepth = 0;
+        if (registryBackup) { registry.tables = registryBackup.tables; registryBackup = null; }
+      }
+      applySchemaStatement(registry, stmt);
       if (tables.length) {
         for (const tb of tables) results.push({ stmt, line, type: 'table', columns: tb.columns, values: tb.values, note: t.note });
       } else {
@@ -309,8 +496,9 @@ function runScript(db, code, opts) {
    snapshotDb captures every table (columns + rows) so the UI can show the
    database state after each run and diff before/after to highlight what
    changed: new tables/columns, inserted/updated/deleted rows. */
-function snapshotDb(db) {
+function snapshotDb(db, registry) {
   const tables = {};
+  const reg = registry || db.schemaRegistry || { tables: {} };
   let names = [];
   try {
     const t = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
@@ -318,10 +506,25 @@ function snapshotDb(db) {
   } catch (e) { return { tables }; }
   for (const name of names) {
     const meta = tableMeta(db, name);
+    const regTable = reg.tables[String(name).toLowerCase()] || null;
+    const columns = (meta ? meta.columns : []).map(c => {
+      const rc = regTable ? regTable.columns.find(x => x.name.toLowerCase() === c.name.toLowerCase()) : null;
+      return { ...c,
+        tsqlType: rc && rc.type ? rc.type : null,
+        displayType: (rc && rc.type) || c.type || '',
+        identity: rc ? rc.identity : (meta.identity === c.name ? 'IDENTITY(1,1)' : null),
+        unique: rc ? !!rc.unique : false,
+        check: rc ? rc.check : null,
+        references: (rc && rc.references) || (c.fk ? { table: c.fk.table, column: c.fk.to } : null),
+        defaultDisplay: rc && rc.default !== null ? rc.default
+          : (c.dflt !== null && c.dflt !== undefined ? String(c.dflt) : null),
+        nullable: rc && rc.nullable !== null ? rc.nullable : !(c.notnull || c.pk),
+        constraintNames: rc ? rc.constraintNames.slice() : [] };
+    });
     let rows = [];
     try { const r = db.exec('SELECT * FROM "' + name.replace(/"/g, '""') + '"'); rows = r.length ? r[0].values : []; }
     catch (e) { rows = []; }
-    tables[name] = { name, columns: meta ? meta.columns : [], rows };
+    tables[name] = { name, columns, rows, constraints: regTable ? regTable.constraints : [] };
   }
   return { tables };
 }
@@ -1009,13 +1212,20 @@ async function freshDb(seed, bytes) {
 }
 // Session DB survives reload: exported bytes in localStorage (small, per problem).
 const DBKEY = id => 'sharhPracticalDb:' + id;
+const SCHEMAKEY = id => 'sharhPracticalSchema:' + id;
 function saveSessionBytes(id, db) {
   try {
     const bytes = db.exportBytes();
     let bin = '';
     for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     localStorage.setItem(DBKEY(id), btoa(bin));
+    // Original T-SQL attributes travel with the session DB.
+    if (db.schemaRegistry) localStorage.setItem(SCHEMAKEY(id), JSON.stringify(db.schemaRegistry));
   } catch (e) { /* storage full/unavailable: session still lives in memory */ }
+}
+function loadSchemaRegistry(id) {
+  try { const r = JSON.parse(localStorage.getItem(SCHEMAKEY(id)) || 'null'); return r && r.tables ? r : null; }
+  catch (e) { return null; }
 }
 function loadSessionBytes(id) {
   try {
@@ -1026,7 +1236,7 @@ function loadSessionBytes(id) {
     return bytes;
   } catch (e) { return null; }
 }
-function clearSessionBytes(id) { try { localStorage.removeItem(DBKEY(id)); } catch (e) {} }
+function clearSessionBytes(id) { try { localStorage.removeItem(DBKEY(id)); localStorage.removeItem(SCHEMAKEY(id)); } catch (e) {} }
 
 const escP = t => String(t ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const PKEY = 'sharhPractical1';
@@ -1131,13 +1341,43 @@ function umaruHTML(caption, variant) {
   return '<figure class="umaru umaru-' + (variant || 'top') + '"><img src="' + UMARU_IMG + '" alt="أومارو، بنت أنمي بهودي هامستر برتقالي ونضارة شمس، قاعدة تتفرج على شغلك" width="440" height="437">' +
     '<figcaption dir="rtl" lang="ar"' + live + '>' + escP(caption || 'شغّل الكود وأنا هوريك الجداول وهي بتتغير قدامك.') + '</figcaption></figure>';
 }
-function colBadges(c) {
+function attrBadges(c) {
+  const badge = (txt, cls) => '<span class="colBadge ' + (cls || '') + '" dir="ltr">' + escP(txt) + '</span>';
   let b = '';
-  if (c.pk) b += '<span class="colBadge pk">PK</span>';
-  if (c.fk) b += '<span class="colBadge fk" title="FK -> ' + escP(c.fk.table) + '">FK</span>';
-  if (c.notnull && !c.pk) b += '<span class="colBadge">NOT NULL</span>';
-  if (c.dflt !== null && c.dflt !== undefined) b += '<span class="colBadge">DEFAULT ' + escP(c.dflt) + '</span>';
+  if (c.identity) b += badge(c.identity, 'identity');
+  if (c.pk) b += badge('PRIMARY KEY', 'pk');
+  if (c.references) b += badge('FOREIGN KEY → ' + c.references.table +
+    (c.references.column ? '(' + c.references.column + ')' : '') +
+    (c.references.action ? ' ' + c.references.action : ''), 'fk');
+  if (c.unique && !c.pk) b += badge('UNIQUE', 'uniq');
+  b += badge(c.notnull || c.pk || c.nullable === false ? 'NOT NULL' : 'NULL', c.notnull || c.pk ? '' : 'nullBadge');
+  if (c.defaultDisplay !== null && c.defaultDisplay !== undefined) b += badge('DEFAULT ' + c.defaultDisplay, 'dflt');
+  if (c.check) b += badge('CHECK (' + c.check + ')', 'chk');
+  for (const n of c.constraintNames || []) b += badge('CONSTRAINT ' + n, 'cname');
   return b;
+}
+function constraintText(con) {
+  let t = (con.name ? 'CONSTRAINT ' + con.name + ' ' : '') + con.kind;
+  if (con.columns && con.columns.length) t += ' (' + con.columns.join(', ') + ')';
+  if (con.kind === 'CHECK' && con.check) t += ' (' + con.check + ')';
+  if (con.references) t += ' REFERENCES ' + con.references.table +
+    (con.references.column ? '(' + con.references.column + ')' : '');
+  return t;
+}
+function schemaHTML(t) {
+  const rows = t.columns.map(c =>
+    '<tr><td class="schemaCol" dir="ltr">' + escP(c.name) + '</td>' +
+    '<td class="schemaType" dir="ltr">' + escP(c.displayType || c.type || '') + '</td>' +
+    '<td class="schemaAttrs" dir="ltr">' + attrBadges(c) + '</td></tr>').join('');
+  const tableCons = (t.constraints || []).filter(con => con.name || (con.columns && con.columns.length > 1));
+  return '<div class="schemaBox"><div class="schemaTitle" dir="rtl" lang="ar">شكل الجدول — <bdi dir="ltr">Attributes</bdi></div>' +
+    '<div class="schemaWrap"><table class="schemaTable" dir="rtl" lang="ar">' +
+    '<thead><tr><th>العمود</th><th>النوع</th><th>القيود <span dir="ltr">Attributes</span></th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' +
+    (tableCons.length
+      ? '<p class="schemaCons" dir="rtl" lang="ar">قيود على الجدول: ' +
+        tableCons.map(con => '<span dir="ltr">' + escP(constraintText(con)) + '</span>').join(' · ') + '</p>'
+      : '') + '</div>';
 }
 function vizHTML(snap, diff, summary) {
   const names = Object.keys(snap.tables);
@@ -1151,8 +1391,7 @@ function vizHTML(snap, diff, summary) {
     const newKeys = new Set((td ? td.inserted : []).map(rowKey));
     const updByKey = new Map((td ? td.updated : []).map(u => [rowKey(u.row), u.changed]));
     const head = t.columns.map(c => '<th>' + escP(c.name) +
-      (td && td.addedColumns.includes(c.name) ? ' <span class="colBadge newCol">جديد</span>' : '') +
-      '<small class="colType">' + escP(c.type || '') + '</small>' + colBadges(c) + '</th>').join('');
+      (td && td.addedColumns.includes(c.name) ? ' <span class="colBadge newCol">جديد</span>' : '') + '</th>').join('');
     const shown = t.rows.slice(0, 30);
     let body = shown.map(r => {
       const k = rowKey(r), changed = updByKey.get(k);
@@ -1168,6 +1407,7 @@ function vizHTML(snap, diff, summary) {
       '<div class="dbCardHead"><span class="dbTableName" dir="ltr">' + escP(name) + '</span>' +
       (isNew ? '<span class="colBadge newCol" dir="rtl" lang="ar">جدول جديد</span>' : '') +
       '<span class="muted" dir="rtl" lang="ar">' + t.rows.length + ' صف</span></div>' +
+      schemaHTML(t) +
       (t.rows.length || (td && td.deleted.length)
         ? '<div class="sqlTableWrap"><table class="sqlTable"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
           (t.rows.length > 30 ? '<p class="muted" dir="rtl" lang="ar">و' + (t.rows.length - 30) + ' صف كمان مش باينين هنا.</p>' : '')
@@ -1216,17 +1456,14 @@ async function seedPreviewHTML(seed) {
   if (!seed) return '<p class="muted" dir="rtl" lang="ar">مفيش جداول جاهزة — إنت اللي هتعمل كل حاجة من الصفر.</p>';
   const db = await freshDb(seed);
   try {
-    const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-    if (!tables.length) return '';
-    return tables[0].values.map(([name]) => {
-      const meta = tableMeta(db, name);
-      const rows = db.exec('SELECT * FROM "' + name + '" LIMIT 8');
-      const cols = meta.columns.map(c => c.name + (c.pk ? ' (PK)' : '')).join(' · ');
-      const body = rows.length ? rows[0].values.map(r =>
-        '<tr>' + r.map(v => '<td>' + (v === null ? '<span class="nullVal">NULL</span>' : escP(v)) + '</td>').join('') + '</tr>').join('') : '';
-      const head = rows.length ? rows[0].columns.map(c => '<th>' + escP(c) + '</th>').join('') : '';
-      return '<div class="seedTable"><div class="vizRelName" dir="ltr">' + escP(name) + '</div>' +
-        '<p class="muted seedCols" dir="ltr">' + escP(cols) + '</p>' +
+    const snap = snapshotDb(db);
+    return Object.values(snap.tables).map(t => {
+      const shown = t.rows.slice(0, 8);
+      const body = shown.map(r =>
+        '<tr>' + r.map(v => '<td>' + (v === null ? '<span class="nullVal">NULL</span>' : escP(v)) + '</td>').join('') + '</tr>').join('');
+      const head = t.columns.map(c => '<th>' + escP(c.name) + '</th>').join('');
+      return '<div class="seedTable"><div class="vizRelName" dir="ltr">' + escP(t.name) + '</div>' +
+        schemaHTML(t) +
         (body ? '<div class="sqlTableWrap"><table class="sqlTable"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>'
               : '<p class="muted" dir="rtl" lang="ar">جدول فاضي لسه.</p>') + '</div>';
     }).join('');
@@ -1254,7 +1491,8 @@ function renderList(main, helpers) {
     '<section class="practicalHero panel"><div class="mascotPair">' + anyaHTML(solved, total) +
     umaruHTML('وأنا أومارو، هقعد معاك في كل مسألة وأوريك الجداول وهي بتتغير.', 'hero') + '</div>' +
     '<div class="grow"><div class="eyebrow">Database · Practical · العملي</div>' +
-    '<h1 dir="rtl" lang="ar">عملي الداتا بيز — اكتب SQL وشغّله هنا</h1>' +
+    '<h1 dir="rtl" lang="ar"><span class="heroLine">عملي الداتا بيز</span>' +
+    '<span class="heroLine">اكتب <bdi dir="ltr">SQL</bdi> وشغّله هنا</span></h1>' +
     '<p dir="rtl" lang="ar">مسائل بنفس سطمبة الامتحان وشيت المراجعة (DDL و DML و Transactions) على SQL Server. ' +
     'اكتب الكود، دوس «شغّل»، وبعدين «تحقق» عشان تعرف حلك صح ولا لأ. تقدمك بيتحفظ في المتصفح.</p>' +
     '<div class="countdown" dir="rtl" lang="ar"><span class="liveDot" aria-hidden="true"></span>' +
@@ -1335,7 +1573,12 @@ function renderProblem(main, problem, helpers, opts) {
     if (sessionDb) return sessionDb;
     const saved = loadSessionBytes(problem.id);
     try { sessionDb = await freshDb(problem.seed, saved || undefined); }
-    catch (e) { clearSessionBytes(problem.id); sessionDb = await freshDb(problem.seed); }
+    catch (e) { clearSessionBytes(problem.id); sessionDb = await freshDb(problem.seed); return sessionDb; }
+    if (saved) {
+      // Restored session: attributes come from the saved registry; older
+      // sessions without one fall back to the seed DDL attributes.
+      sessionDb.schemaRegistry = loadSchemaRegistry(problem.id) || buildSchemaRegistry(problem.seed);
+    }
     return sessionDb;
   }
   function showViz(snap, diff, summary, caption) {
@@ -1494,7 +1737,7 @@ function render(main, sub, helpers) {
   return renderList(main, helpers);
 }
 
-const api = { render, PROBLEMS, GROUPS, translate, splitStatements, splitStatementsWithLines, runScript, checkProblem, friendlyError, tableMeta, snapshotDb, diffSnapshots, summarizeRun, FREE_SEED };
+const api = { render, PROBLEMS, GROUPS, translate, splitStatements, splitStatementsWithLines, runScript, checkProblem, friendlyError, tableMeta, snapshotDb, diffSnapshots, summarizeRun, FREE_SEED, applySchemaStatement, buildSchemaRegistry, parseCreateTable, schemaHTML };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Practical = api;
 })(typeof window !== 'undefined' ? window : globalThis);
