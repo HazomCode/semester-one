@@ -327,6 +327,11 @@ html:has(.reading){overflow-anchor:none}
 .vizCellLabel{font:700 13px Consolas,monospace;color:var(--a);overflow-wrap:anywhere}
 .vizCellValue{font:700 17px Consolas,monospace;color:var(--ink);overflow-wrap:anywhere}
 .vizCellAddr{font:11.5px Consolas,monospace;color:var(--sub)}
+/* single-zone diagrams (linked nodes, one array) flow in a wrapping row
+   so pointer arrows stay short instead of crossing full-width cells */
+.vizMem.single .vizZone{flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:26px 34px}
+.vizMem.single .vizZoneName{flex:1 1 100%}
+.vizMem.single .vizCell{flex:1 1 138px;max-width:225px;width:auto}
 /* stepper */
 .vizStepCode{background:#182c2d;border-radius:11px;padding:14px 6px;margin-bottom:16px;overflow-x:auto}
 .dark .vizStepCode{background:#0b1516}

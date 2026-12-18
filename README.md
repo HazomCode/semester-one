@@ -26,6 +26,11 @@ The coverage counter shown in the UI is `slides.length / total`, so it is
 honest by construction — a lesson only claims the slides actually written.
 
 Pilot: Data Structures Lecture 1 (`0_4`, Classes, Pointers & ADTs) — 92/92 slides.
+Data Structures is now complete: Lecture 2 Linked Lists (`0_3`) 148/148,
+Lecture 3 Stacks (`0_0`) 123/123, Lecture 4 Queues (`0_2`) 103/103,
+Lecture 5 Trees (`0_1`) 59/59 — 525 slides explained in the course.
+Deck errors found along the way (broken code, wrong trace steps, missing
+guards) are flagged in place with corrected C++, never silently copied.
 
 ## Visualization layer
 
@@ -39,7 +44,11 @@ flow/concept maps, array grids with pointer markers, code anatomy, tables and
 bars. Only slides where a visual teaches the point get one — title/agenda/
 recap and definition-only slides stay text-only. In the pilot, 66 of 92 slides
 have a visual (16 of them step-through interactives); a few lab/midterm
-problems carry one too. Future per-course PRs reuse the same spec types.
+problems carry one too. Lectures 2–5 add 193 visuals (57 step-through
+traces: linked-list insert/delete, stack conversion/evaluation, circular
+queue wrap-around, tree traversals). Single-zone memory diagrams flow in a
+wrapping row so node arrows stay short. Future per-course PRs reuse the
+same spec types.
 
 ## Labs & problems
 

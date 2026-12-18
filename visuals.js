@@ -9,7 +9,7 @@ const vEsc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').repla
 // Memory cells are tuples [id,label,value,address?,kind?]; arrows [from,to,label?]
 function vizCells(zones,arrows,highlight){
  const hl=new Set(highlight||[]);
- return `<div class="vizMem" data-arrows='${vEsc(JSON.stringify(arrows||[]))}'>
+ return `<div class="vizMem${(zones||[]).length===1?' single':''}" data-arrows='${vEsc(JSON.stringify(arrows||[]))}'>
  <svg class="vizArrows" aria-hidden="true"><defs><marker id="vizHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="vizHeadPath"/></marker></defs></svg>
  ${(zones||[]).map(z=>`<div class="vizZone"><div class="vizZoneName">${vEsc(z.name)}</div>${(z.cells||[]).map(c=>`
   <button type="button" class="vizCell ${c[4]||''}${hl.has(c[0])?' lit':''}" data-cell="${vEsc(c[0])}" onclick="vizCellTap(this)" aria-label="${vEsc(c[1])} = ${vEsc(c[2])}${c[3]?', address '+vEsc(c[3]):''}">
