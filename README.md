@@ -21,6 +21,18 @@ open `index.html` or serve the folder; progress is saved in the browser.
   background for full-text slide results (lesson/resource-title
   results are instant from the manifest).
 - `visuals.js` — data-driven diagrams/interactives (below), no libraries.
+- `practical.js` — Database practical (العملي), lazy-loaded only on
+  `#practical`: 30 runnable T-SQL problems in the stamp of the exam model +
+  DDL/DML/Transactions revision sheet, an in-browser SQL editor with
+  Run/Check, hints, model solutions, a timed mock exam and a free-play
+  sandbox. A small T-SQL→SQLite translation layer runs the taught subset
+  on sql.js (WASM, pinned CDN + SRI, ~705KB, fetched only on that page).
+  The section is time-boxed: `PRACTICAL_END` at the top of `app.js`
+  (2026-12-20 23:59 Africa/Cairo) — change that one date to extend it.
+  The gate is client-side (static site): after the deadline the section
+  locks and `practical.js` is never fetched. Tests:
+  `node tools/test-practical.mjs` (every model solution must pass its
+  check; empty/wrong code must fail).
 - `app.js` — hash routing (`#subject/N`, `#lesson/ID`, `#slides/ID/N`,
   `#resource/ID`, `#quiz`, `#cards`), rendering, quizzes, flashcards.
 - `style.css` — design system (light/dark, RTL Arabic blocks).
