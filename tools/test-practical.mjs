@@ -100,5 +100,87 @@ expect(/Foreign Key/.test(P.friendlyError('FOREIGN KEY constraint failed').hint)
   db.close();
 }
 
+
+// ===== Live visualization: persistent session, diff, error lines =====
+{
+  // Persistent session: insert, run again on SAME db, data still there.
+  const db = adapter();
+  P.runScript(db, P.FREE_SEED);
+  const before = P.snapshotDb(db);
+  expect(!!before.tables.Students && before.tables.Students.rows.length === 6, 'viz: snapshot sees seeded Students (6 rows)');
+  expect(before.tables.Students.columns.some(c => c.pk), 'viz: snapshot column PK badge data');
+  expect(before.tables.Students.columns.some(c => c.fk), 'viz: snapshot column FK badge data');
+  const r1 = P.runScript(db, "INSERT INTO Students (Name, GPA, DeptID) VALUES (N'Ziad', 3.9, 1);");
+  expect(!r1.hasError, 'viz: insert runs');
+  const after1 = P.snapshotDb(db);
+  const d1 = P.diffSnapshots(before, after1);
+  expect(d1.tables.Students.inserted.length === 1, 'viz: diff detects 1 inserted row');
+  expect(P.summarizeRun('INSERT', d1, r1).some(x => /اتضاف 1 صف/.test(x)), 'viz: summary Arabic inserted');
+  // second run on same session db: row persists
+  const r2 = P.runScript(db, 'SELECT COUNT(*) FROM Students;');
+  expect(r2.results[0].values[0][0] === 7, 'viz: data persists across runs in session (7 rows)');
+  // update detection by PK
+  const b2 = P.snapshotDb(db);
+  P.runScript(db, "UPDATE Students SET GPA = 4.0 WHERE Name = N'Ziad';");
+  const d2 = P.diffSnapshots(b2, P.snapshotDb(db));
+  expect(d2.tables.Students.updated.length === 1 && d2.tables.Students.updated[0].changed.length === 1,
+    'viz: diff detects updated row + changed cell');
+  // delete detection
+  const b3 = P.snapshotDb(db);
+  P.runScript(db, "DELETE FROM Students WHERE Name = N'Ziad';");
+  const d3 = P.diffSnapshots(b3, P.snapshotDb(db));
+  expect(d3.tables.Students.deleted.length === 1, 'viz: diff detects deleted row');
+  // create + drop table, added column
+  const b4 = P.snapshotDb(db);
+  P.runScript(db, 'CREATE TABLE Doctors (DoctorID INT IDENTITY(1,1) PRIMARY KEY, Name NVARCHAR(50) NOT NULL);');
+  const d4 = P.diffSnapshots(b4, P.snapshotDb(db));
+  expect(d4.created.includes('Doctors'), 'viz: diff detects created table');
+  expect(P.summarizeRun('CREATE TABLE Doctors', d4, { tranDepth: 0 }).some(x => /اتعمل جدول جديد: Doctors/.test(x)),
+    'viz: summary Arabic created table');
+  const b5 = P.snapshotDb(db);
+  P.runScript(db, 'ALTER TABLE Doctors ADD City NVARCHAR(30);');
+  const d5 = P.diffSnapshots(b5, P.snapshotDb(db));
+  expect(d5.tables.Doctors.addedColumns.includes('City'), 'viz: diff detects added column');
+  const b6 = P.snapshotDb(db);
+  P.runScript(db, 'DROP TABLE Doctors;');
+  expect(P.diffSnapshots(b6, P.snapshotDb(db)).dropped.includes('Doctors'), 'viz: diff detects dropped table');
+  // rollback: no net change, summary says so honestly
+  const b7 = P.snapshotDb(db);
+  const rb = P.runScript(db, 'BEGIN TRANSACTION; UPDATE Students SET GPA = 0; ROLLBACK;');
+  const d7 = P.diffSnapshots(b7, P.snapshotDb(db));
+  expect(!Object.keys(d7.tables).length, 'viz: rollback leaves no diff');
+  expect(P.summarizeRun('BEGIN TRANSACTION; UPDATE Students SET GPA=0; ROLLBACK;', d7, rb)
+    .some(x => /ROLLBACK/.test(x) && /اتلغى/.test(x)), 'viz: rollback summary honest');
+  db.close();
+}
+{
+  // Reset = fresh seeded db (what the Reset button does)
+  const db = adapter();
+  P.runScript(db, P.FREE_SEED);
+  P.runScript(db, "INSERT INTO Students (Name, GPA, DeptID) VALUES (N'Tmp', 2.0, 1);");
+  db.close();
+  const fresh = adapter();
+  P.runScript(fresh, P.FREE_SEED);
+  expect(P.snapshotDb(fresh).tables.Students.rows.length === 6, 'viz: reset reseeds to original 6 rows');
+  fresh.close();
+}
+{
+  // Error line mapping: syntax, unknown table, constraint
+  const db = adapter();
+  P.runScript(db, P.FREE_SEED);
+  const syn = P.runScript(db, 'SELECT * FROM Students;\nSELEC Name FROM Students;\nSELECT 1;');
+  const synErr = syn.results.find(r => r.type === 'error');
+  expect(!!synErr && synErr.line === 2, 'errline: syntax error on line 2 (got ' + (synErr && synErr.line) + ')');
+  const unk = P.runScript(db, 'SELECT * FROM Students;\n\nSELECT * FROM Nope;');
+  const unkErr = unk.results.find(r => r.type === 'error');
+  expect(!!unkErr && unkErr.line === 3 && /Nope/.test(unkErr.error.hint), 'errline: unknown table line 3 + Arabic hint');
+  const con = P.runScript(db, "INSERT INTO Departments (DeptID, DeptName) VALUES (1, N'Dup');");
+  const conErr = con.results.find(r => r.type === 'error');
+  expect(!!conErr && conErr.line === 1 && /UNIQUE|مكررة/.test(conErr.error.hint), 'errline: constraint violation line 1');
+  const lines = P.splitStatementsWithLines('SELECT 1;\n-- c;\nSELECT 2');
+  expect(lines.length === 2 && lines[1].line === 3, 'errline: splitter tracks lines through comments');
+  db.close();
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (failures.length) { console.log(failures.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }
