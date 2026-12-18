@@ -9,7 +9,17 @@ open `index.html` or serve the folder; progress is saved in the browser.
 
 - `index.html` — shell; asset URLs carry `?v=` cache-busting hashes.
 - `data.js` / `english.js` — Arabic / English lessons, question banks, sources.
-- `slides.js` — slide-by-slide explanations and labs/problems resources (below).
+- `slides.js` — GENERATED manifest + lazy loader (17KB): coverage counts
+  and the resource index, derived from the data by
+  `tools/build-manifest.py` (rerun it after editing any subject file;
+  never hand-edit counts).
+- `slides/<subject>.js` — per-subject slide-by-slide explanations and
+  labs/problems resources (`ds`, `database`, `infosec`, `logic`, `se`,
+  `stats`), loaded on demand only when opening that subject's
+  slides/resource pages — home and subject pages render from the
+  manifest alone. First search loads all subject files in the
+  background for full-text slide results (lesson/resource-title
+  results are instant from the manifest).
 - `visuals.js` — data-driven diagrams/interactives (below), no libraries.
 - `app.js` — hash routing (`#subject/N`, `#lesson/ID`, `#slides/ID/N`,
   `#resource/ID`, `#quiz`, `#cards`), rendering, quizzes, flashcards.
@@ -18,7 +28,7 @@ open `index.html` or serve the folder; progress is saved in the browser.
 
 ## Slide-by-slide layer
 
-`slideDecks` in `slides.js` maps a lesson id to `{total, slides:[...]}` where
+`slideDecks` (populated by the per-subject files in `slides/`) maps a lesson id to `{total, slides:[...]}` where
 each slide is `{n, title, goal, explain, example, mistake, check:{q,hint,answer}}`:
 detailed Egyptian-Arabic explanation (English terms as in exams), a worked
 example/trace/code, a common mistake, and an exam-style check question.
@@ -142,7 +152,7 @@ CIA triad).
 
 ## Labs & problems
 
-`courseResources` in `slides.js` maps a course index (`0`–`5`) to resources
+`courseResources` (populated by the per-subject files in `slides/`) maps a course index (`0`–`5`) to resources
 `{id, kind, title, titleAr, pages, summary, summaryAr, objectives, problems}`.
 Each problem has a hint and an explanation; explanations are study
 explanations, not official solutions. Data Structures labs/sheet/midterm are populated, and Database adds its
