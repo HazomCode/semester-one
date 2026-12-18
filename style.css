@@ -223,3 +223,19 @@ body:has(#outline[open]){overflow:hidden}
 @media(max-width:870px){.outlineBtn{display:flex;min-width:34px;padding:7px}.reading>.toc{display:none}}
 @media(max-width:340px){.readerbar .switch button{padding:4px 5px}.readerbar .fontbar button{min-width:30px;padding:4px}}
 html:has(.reading){overflow-anchor:none}
+
+/* Slide-by-slide layer + labs/problems resources */
+.coverage{display:flex;align-items:center;gap:14px;margin:16px 0 4px;color:var(--sub);font-size:14px}
+.coverage .track{flex:1;max-width:420px}
+.coverageBanner{display:flex;align-items:center;gap:16px;padding:18px 20px;margin:0 0 28px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
+.coverageBanner>svg{width:26px;height:26px;color:var(--a)}
+.coverageBanner h3{margin-bottom:3px}
+.coverageBanner p{margin:0 0 10px;font-size:14px}
+.coverageBanner .track{max-width:420px}
+.slideGoal{color:var(--sub);font-size:.94em;margin-bottom:12px}
+.arText{font-family:Arab,Arial;line-height:2.05;text-align:right}
+.exampleText{margin-top:16px}
+.slideWarn{margin:22px 0 6px}
+.checkQ{margin-top:10px}
+.checkQ details{border-top:0;padding:8px 0}
+@media(max-width:690px){.coverageBanner{flex-wrap:wrap;padding:15px}.coverageBanner .btn{width:100%}.coverage{flex-wrap:wrap}.coverage .track{flex-basis:100%;max-width:none}}
