@@ -89,14 +89,13 @@ const allResources=()=>{const full=Object.entries(courseResources).flatMap(([i,r
  const stubs=Object.entries(slideManifest.resources).filter(([id])=>!have.has(id)).map(([id,r])=>({id,...r,problems:Array(r.problems)}));
  return full.concat(stubs)};
 function bar(){
- const dark=S.dark===true; // first visit is always light; only a saved choice turns dark on
+ const dark=S.dark??systemTheme.matches;
  applyTheme(dark);
  document.documentElement.dataset.lang=S.lang;
- const themeBtn=$('#theme');
- themeBtn.innerHTML=I(dark?'sun':'moon');
- themeBtn.setAttribute('aria-pressed',String(dark));
- themeBtn.setAttribute('aria-label',dark?'Switch to light mode · الوضع الأبيض':'Switch to dark mode · الوضع الليلي');
- themeBtn.title=dark?'Light mode':'Dark mode';
+ const button=$('#theme');
+ button.title=dark?'Switch to light mode':'Switch to dark mode';
+ button.setAttribute('aria-label',button.title);
+ button.innerHTML=I(dark?'sun':'moon')
 }
 const dual=(en,ar)=>`<div class="dual"><div lang="en">${en}</div><div dir="rtl" lang="ar">${ar}</div></div>`
 const pairText=(en,ar)=>dual(esc(en).replaceAll('\n','<br>'),tx(ar))
@@ -121,20 +120,6 @@ function readIn(lang){
 const meta=(...items)=>'<div class="meta">'+items.filter(Boolean).join('<i></i>')+'</div>';
 const qCount=i=>allq.filter(q=>(q.l||q.f)[0]==i).length;
 const cover=i=>`<div class="cover" style="--hue:${subjects[i][3]}">${covers[i]}</div>`;
-function home(){
- const last=byId[S.last],slides=last&&S.lastView==='slides'&&coverage(last.id);
- const position=slides?S.pos['slides:'+last.id]:null;
- const resumeRoute=slides?'slides/'+last.id+'/'+(position||0):'lesson/'+S.last+'/resume';
- return `<div class="overview"><div><h1>Semester One</h1>${meta('6 courses',topics.length+' lessons',allq.length+' questions')}</div>${menu()}</div>
- ${practicalBanner()}
- ${last?`<div class="resume">${tile(last.id[0])}<div class="grow"><small>Continue reading · ${subjects[last.id[0]][0]}${slides?' · Slide '+((position||0)+1):''}</small><h3>${esc(last.title)}</h3></div>${A(resumeRoute,'Resume '+I('left'),'go')}</div>`:''}
- <div class="grid">${subjects.map(([en,ar],i)=>{
- const a=inSub(i),n=a.filter(completed).length;
- return `<a href="#subject/${i}" class="course" ${color(i)}>${cover(i)}
- <div class="info"><div class="line"><h2>${en}</h2>${I('left')}</div>
- ${meta(a.length+' lessons',qCount(i)+' questions',n?n+' completed':'')}</div>${n?track(pct(n,a.length)):''}</a>`
- }).join('')}</div>`
-}
 function practicalBanner(){
  const open=practicalOpen();
  return `<a href="#practical" class="practicalBanner${open?'':' expired'}">
@@ -142,6 +127,19 @@ function practicalBanner(){
  <span class="grow"><b dir="rtl" lang="ar">عملي الداتا بيز — اكتب SQL وشغّله هنا</b>
  <small dir="rtl" lang="ar">${open?'مسائل بنفس سطمبة الامتحان، بمحرر وتشغيل وتحقق فوري':'المدة خلصت، بالتوفيق في الامتحان'}</small></span>
  <span class="badge" dir="rtl" lang="ar">${open?'فاضل <span data-practical-countdown>'+practicalCountdownText()+'</span>':'انتهت'}</span></a>`
+}
+function home(){
+ const last=byId[S.last],slides=last&&S.lastView==='slides'&&coverage(last.id);
+ const position=slides?S.pos['slides:'+last.id]:null;
+ const resumeRoute=slides?'slides/'+last.id+'/'+(position||0):'lesson/'+S.last+'/resume';
+ return `<div class="overview"><div><h1>Semester One</h1>${meta('6 courses',topics.length+' lessons',allq.length+' questions')}</div>${menu()}</div>
+ ${last?`<div class="resume">${tile(last.id[0])}<div class="grow"><small>Continue reading · ${subjects[last.id[0]][0]}${slides?' · Slide '+((position||0)+1):''}</small><h3>${esc(last.title)}</h3></div>${A(resumeRoute,'Resume '+I('left'),'go')}</div>`:''}
+ <div class="grid">${subjects.map(([en,ar],i)=>{
+ const a=inSub(i),n=a.filter(completed).length;
+ return `<a href="#subject/${i}" class="course" ${color(i)}>${cover(i)}
+ <div class="info"><div class="line"><h2>${en}</h2>${I('left')}</div>
+ ${meta(a.length+' lessons',qCount(i)+' questions',n?n+' completed':'')}</div>${n?track(pct(n,a.length)):''}</a>`
+ }).join('')}</div>`
 }
 function row(l,showCourse=false){
  return `<div class="row">${bookmark(l.id)}<div class="grow">
@@ -458,7 +456,8 @@ $('#search input').oninput=search;
 $('#matches').onclick=e=>{if(e.target.closest('a'))dialog.close()};
 $('#searchBtn').innerHTML=I('search')+'<span>Search</span><kbd>⌘ K</kbd>';
 if(!navigator.platform.includes('Mac'))$('#searchBtn kbd').textContent='Ctrl K';
-$('#searchBtn').onclick=findOpen;$('#theme').onclick=e=>{S.dark=!(S.dark===true);bar();save();e.currentTarget.classList.remove('themeSpin');void e.currentTarget.offsetWidth;e.currentTarget.classList.add('themeSpin')};
+$('#searchBtn').onclick=findOpen;$('#theme').onclick=()=>{S.dark=!(S.dark??systemTheme.matches);bar();save()};
+systemTheme.addEventListener?.('change',()=>{if(S.dark==null)bar()});
 document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();findOpen()}};
 let readerId='',lastIndex=-1,frame=0;
 function followReading(){
@@ -580,5 +579,10 @@ function render(){
  if(typeof vizInit!=='undefined')vizInit()
 }
 function resumeQuiz(){run=JSON.parse(sessionStorage.getItem('sharhQuizEN'));({sub,mode,source}=run);showQ()}
+const _origHome=home;home=()=>practicalBanner()+_origHome();
+if(S.dark==null)S.dark=false; // first visit is always light; only a saved choice turns dark on
 window.onhashchange=render;render()
 
+
+// Theme toggle extras: pressed state + spin animation.
+;(()=>{const b=$('#theme');const sync=()=>b.setAttribute('aria-pressed',String(document.documentElement.classList.contains('dark')));sync();b.addEventListener('click',()=>{sync();b.classList.remove('themeSpin');void b.offsetWidth;b.classList.add('themeSpin')})})();

@@ -2,35 +2,33 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="شرح · Semester One — bilingual (English / Egyptian Arabic) study site for six first-semester courses, with slide-by-slide explanations, practice questions and a Database SQL practical.">
-<meta property="og:title" content="شرح · Semester One">
-<meta property="og:description" content="شرح كل سلايد بالتفصيل لمواد الترم الأول، بأسئلة تدريب وعملي داتا بيز تفاعلي.">
-<meta property="og:type" content="website">
-<meta property="og:image" content="assets/sharh.svg">
-<meta name="twitter:card" content="summary">
-<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f9faf8"><title>شرح · Semester One</title>
 <script>
-// First visit is always light (white), whatever the OS theme is; only a
-// theme the student picked themselves is restored, before the first paint.
+// Apply the saved theme before the first paint, even while the course data loads.
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 let savedStudy = {};
 try { savedStudy = JSON.parse(localStorage.getItem('midad1') || '{}') || {}; } catch {}
 function applyTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
   document.querySelector('meta[name="theme-color"]').content = dark ? '#101619' : '#f9faf8';
 }
-applyTheme(savedStudy.dark === true);
+applyTheme(savedStudy.dark ?? systemTheme.matches);
 </script>
-<link rel="icon" href="assets/sharh.svg"><link rel="stylesheet" href="style.css?v=d47fd6dc77">
+<link rel="icon" href="assets/sharh.svg"><link rel="stylesheet" href="style.css?v=23fc9b21e4">
 </head>
 <body>
+<script>
+// First visit is always light (white), whatever the OS theme is; only a
+// theme the student picked themselves stays dark. Runs before first paint.
+if (savedStudy.dark !== true) applyTheme(false);
+</script>
 <a class="skip" href="#" onclick="document.getElementById('main').focus();return false">Skip to content</a>
 <header><div class="wrap top">
 <a href="#home" class="brand" aria-label="Sharh home"><img alt="" src="assets/sharh.svg" width="35" height="35"><span lang="ar">شرح</span></a>
 <nav id="nav" aria-label="Main"></nav>
-<div class="tools"><button id="searchBtn" aria-label="Search"></button><button id="theme" aria-label="Switch theme" aria-pressed="false"></button></div>
+<div class="tools"><button id="searchBtn" aria-label="Search"></button><button id="theme" aria-label="Switch theme"></button></div>
 </div></header>
-<main class="wrap" id="main" tabindex="-1"></main>
+<main class="wrap" id="main"></main>
 <footer class="wrap support" aria-labelledby="support-title">
   <div class="support-id">
     <img src="assets/hazem.webp" alt="" width="62" height="62" decoding="async">
@@ -48,8 +46,8 @@ applyTheme(savedStudy.dark === true);
       <svg class="external" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
     </a>
   </div>
-<nav aria-label="Footer" class="footNav"><a href="#home">Courses</a><a href="#practical" lang="ar">العملي</a><a href="#quiz/all/practice">Practice</a><a href="#progress">Progress</a></nav></footer>
+</footer>
 <dialog id="search" aria-label="Search"><div class="line"><input autofocus type="search" dir="auto" placeholder="Find a course, topic or term…" aria-label="Search"><button onclick="this.closest('dialog').close()">Close</button></div><div id="matches"></div></dialog>
 <div role="status" id="toast"></div>
-<script src="data.js?v=4c31eaaf"></script><script src="english.js?v=f93ce995"></script><script src="slides.js?v=be217dc3"></script><script src="visuals.js?v=8ecffac302"></script><script src="app.js?v=990bac9c1c"></script>
+<script src="data.js?v=4c31eaaf"></script><script src="english.js?v=f93ce995"></script><script src="slides.js?v=be217dc3"></script><script src="visuals.js?v=8ecffac302"></script><script src="app.js?v=f056edf849"></script>
 </body></html>
