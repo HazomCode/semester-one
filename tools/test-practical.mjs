@@ -182,5 +182,82 @@ expect(/Foreign Key/.test(P.friendlyError('FOREIGN KEY constraint failed').hint)
   db.close();
 }
 
+{
+  // ===== Attributes registry: original T-SQL types/constraints =====
+  const db = adapter();
+  const create = `CREATE TABLE Doctors (
+    DoctorID INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(50) NOT NULL,
+    Specialty NVARCHAR(50),
+    Salary DECIMAL(10,2) CHECK (Salary >= 5000),
+    City NVARCHAR(30) DEFAULT N'Cairo'
+  );`;
+  const r = P.runScript(db, create);
+  expect(!r.hasError, 'attrs: Doctors CREATE runs');
+  const cols = Object.fromEntries(P.snapshotDb(db).tables.Doctors.columns.map(c => [c.name, c]));
+  expect(cols.DoctorID.displayType === 'INT' && cols.DoctorID.identity === 'IDENTITY(1,1)' && cols.DoctorID.pk,
+    'attrs: DoctorID INT IDENTITY(1,1) PK');
+  expect(cols.Name.displayType === 'NVARCHAR(50)' && cols.Name.notnull && cols.Name.nullable === false,
+    'attrs: Name NVARCHAR(50) NOT NULL (not TEXT)');
+  expect(cols.Specialty.displayType === 'NVARCHAR(50)' && cols.Specialty.nullable === true,
+    'attrs: Specialty NVARCHAR(50) NULL');
+  expect(cols.Salary.displayType === 'DECIMAL(10,2)' && cols.Salary.check === 'Salary >= 5000',
+    'attrs: Salary DECIMAL(10,2) CHECK (Salary >= 5000) (not NUMERIC)');
+  expect(cols.City.displayType === 'NVARCHAR(30)' && cols.City.defaultDisplay === "N'Cairo'",
+    "attrs: City NVARCHAR(30) DEFAULT N'Cairo'");
+  const html = P.schemaHTML(P.snapshotDb(db).tables.Doctors);
+  expect(/NVARCHAR\(50\)/.test(html) && /IDENTITY\(1,1\)/.test(html) && /CHECK \(Salary &gt;= 5000\)/.test(html) &&
+    /العمود/.test(html) && /القيود/.test(html), 'attrs: schemaHTML shows type/identity/check + Arabic headers');
+
+  // ALTER ADD COLUMN + ADD CONSTRAINT (SQLite no-op) update attributes
+  P.runScript(db, 'ALTER TABLE Doctors ADD Phone NVARCHAR(20) UNIQUE;');
+  P.runScript(db, 'ALTER TABLE Doctors ADD CONSTRAINT CK_Salary_Max CHECK (Salary <= 100000);');
+  const after = P.snapshotDb(db).tables.Doctors;
+  const phone = after.columns.find(c => c.name === 'Phone');
+  expect(!!phone && phone.displayType === 'NVARCHAR(20)' && phone.unique, 'attrs: ALTER ADD Phone NVARCHAR(20) UNIQUE');
+  expect(after.constraints.some(c => c.name === 'CK_Salary_Max' && c.kind === 'CHECK'),
+    'attrs: ALTER ADD CONSTRAINT named CHECK recorded');
+  P.runScript(db, 'ALTER TABLE Doctors ALTER COLUMN Specialty NVARCHAR(80) NOT NULL;');
+  const spec = P.snapshotDb(db).tables.Doctors.columns.find(c => c.name === 'Specialty');
+  expect(spec.displayType === 'NVARCHAR(80)' && spec.nullable === false, 'attrs: ALTER COLUMN updates type + NOT NULL');
+  P.runScript(db, 'ALTER TABLE Doctors DROP COLUMN Phone;');
+  expect(!P.snapshotDb(db).tables.Doctors.columns.some(c => c.name === 'Phone'), 'attrs: DROP COLUMN removes attribute row');
+  db.close();
+}
+{
+  // Seeded FK table attributes + composite/named constraints + rollback
+  const db = adapter();
+  P.runScript(db, P.FREE_SEED);
+  const st = Object.fromEntries(P.snapshotDb(db).tables.Students.columns.map(c => [c.name, c]));
+  expect(st.StudentID.identity === 'IDENTITY(1,1)' && st.Email.unique && st.Email.displayType === 'NVARCHAR(100)',
+    'attrs: seed Students IDENTITY + Email NVARCHAR(100) UNIQUE');
+  expect(st.DeptID.references && st.DeptID.references.table === 'Departments' && st.DeptID.references.column === 'DeptID',
+    'attrs: seed FK -> Departments(DeptID)');
+  expect(st.Age.check === 'Age >= 17' && st.GPA.displayType === 'DECIMAL(3,2)' && st.City.defaultDisplay === "N'Cairo'",
+    'attrs: seed CHECK/DECIMAL(3,2)/DEFAULT');
+  const dept = P.snapshotDb(db).tables.Departments.columns.find(c => c.name === 'DeptName');
+  expect(dept.unique && dept.notnull && dept.displayType === 'NVARCHAR(50)', 'attrs: seed DeptName NOT NULL UNIQUE');
+
+  P.runScript(db, `CREATE TABLE Enrollments (
+    StudentID INT NOT NULL, CourseID INT NOT NULL, Grade DECIMAL(5,2),
+    CONSTRAINT PK_Enroll PRIMARY KEY (StudentID, CourseID),
+    CONSTRAINT FK_Enroll_Student FOREIGN KEY (StudentID) REFERENCES Students(StudentID)
+  );`);
+  const enr = P.snapshotDb(db).tables.Enrollments;
+  expect(enr.columns.filter(c => c.pk).length === 2, 'attrs: composite PK marks both columns');
+  expect(enr.constraints.some(c => c.name === 'PK_Enroll') && enr.constraints.some(c => c.name === 'FK_Enroll_Student'),
+    'attrs: named table constraints recorded');
+  expect(enr.columns[0].references.table === 'Students', 'attrs: table-level FK attached to column');
+
+  // DDL inside a rolled-back transaction must not leave phantom attributes
+  P.runScript(db, 'BEGIN TRANSACTION; CREATE TABLE Ghost (ID INT PRIMARY KEY); ROLLBACK;');
+  expect(!P.snapshotDb(db).tables.Ghost && !db.schemaRegistry.tables.ghost,
+    'attrs: rollback removes table + registry entry');
+  const reg = P.buildSchemaRegistry('CREATE TABLE T (ID INT PRIMARY KEY, B BIT DEFAULT 1, D DATE);');
+  expect(reg.tables.t.columns[1].type === 'BIT' && reg.tables.t.columns[2].type === 'DATE',
+    'attrs: buildSchemaRegistry BIT/DATE original types');
+  db.close();
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (failures.length) { console.log(failures.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }

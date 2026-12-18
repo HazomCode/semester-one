@@ -516,7 +516,7 @@ function practicalPage(sub){
  practicalLoading=true;
  main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">بنجهّز العملي…</h3><p class="muted" dir="rtl" lang="ar">بنحمّل المسائل ومحرر SQL، ثواني</p></div>'+tag('Loading')+'</div>';
  const script=document.createElement('script');
- script.src='practical.js?v=heading1';
+ script.src='practical.js?v=attr1';
  script.onload=()=>{practicalLoading=false;if(location.hash.startsWith('#practical'))render()};
  script.onerror=()=>{practicalLoading=false;
   main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">التحميل فشل</h3><p class="muted" dir="rtl" lang="ar">اتأكد من النت وحاول تاني</p></div><div class="pair"><button class="btn primary" onclick="render()">Retry</button></div></div>'};
