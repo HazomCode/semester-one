@@ -17,6 +17,12 @@ applyTheme(savedStudy.dark ?? systemTheme.matches);
 <link rel="icon" href="assets/sharh.svg"><link rel="stylesheet" href="style.css?v=23fc9b21e4">
 </head>
 <body>
+<script>
+// First visit is always light (white), whatever the OS theme is; only a
+// theme the student picked themselves stays dark. Runs before first paint.
+if (savedStudy.dark !== true) applyTheme(false);
+</script>
+<a class="skip" href="#" onclick="document.getElementById('main').focus();return false">Skip to content</a>
 <header><div class="wrap top">
 <a href="#home" class="brand" aria-label="Sharh home"><img alt="" src="assets/sharh.svg" width="35" height="35"><span lang="ar">شرح</span></a>
 <nav id="nav" aria-label="Main"></nav>

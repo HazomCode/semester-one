@@ -1,5 +1,26 @@
 'use strict';
 const $=s=>document.querySelector(s),main=$('#main'),dialog=$('#search');
+/* ===== Database practical (العملي) window =====
+   Available for two days only. To extend or reopen it, change this ONE date.
+   Static site => this gate is client-side: after the deadline the section
+   locks and practical.js is never fetched, but files already downloaded
+   by a visitor cannot be recalled. */
+const PRACTICAL_END=new Date('2026-12-20T23:59:59+02:00'); // 20 Dec 2026, 23:59 Africa/Cairo
+const practicalOpen=()=>Date.now()<PRACTICAL_END.getTime();
+function practicalCountdownText(){
+ const ms=PRACTICAL_END-Date.now();
+ if(ms<=0)return 'انتهت';
+ const sec=Math.floor(ms/1000),d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),x=sec%60;
+ const p=n=>String(n).padStart(2,'0');
+ return (d?d+' يوم و ':'')+'\u2066'+p(h)+':'+p(m)+':'+p(x)+'\u2069';
+}
+let practicalWasOpen=practicalOpen();
+setInterval(()=>{
+ document.querySelectorAll('[data-practical-countdown]').forEach(e=>e.textContent=practicalCountdownText());
+ const open=practicalOpen();
+ if(practicalWasOpen&&!open&&location.hash.startsWith('#practical'))render();
+ practicalWasOpen=open;
+},1000);
 const paths={
 home:'M3 10 12 3l9 7v10h-6v-7H9v7H3z',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
 cards:'M6 5l13-2 2 15-13 2zM4 8l-2 1 2 13 10-1',quiz:'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',
@@ -99,6 +120,14 @@ function readIn(lang){
 const meta=(...items)=>'<div class="meta">'+items.filter(Boolean).join('<i></i>')+'</div>';
 const qCount=i=>allq.filter(q=>(q.l||q.f)[0]==i).length;
 const cover=i=>`<div class="cover" style="--hue:${subjects[i][3]}">${covers[i]}</div>`;
+function practicalBanner(){
+ const open=practicalOpen();
+ return `<a href="#practical" class="practicalBanner${open?'':' expired'}">
+ <span class="tile" style="--tint:#e3edf8;--tone:#285782">${I('db')}</span>
+ <span class="grow"><b dir="rtl" lang="ar">عملي الداتا بيز — اكتب SQL وشغّله هنا</b>
+ <small dir="rtl" lang="ar">${open?'مسائل بنفس سطمبة الامتحان، بمحرر وتشغيل وتحقق فوري':'المدة خلصت، بالتوفيق في الامتحان'}</small></span>
+ <span class="badge" dir="rtl" lang="ar">${open?'فاضل <span data-practical-countdown>'+practicalCountdownText()+'</span>':'انتهت'}</span></a>`
+}
 function home(){
  const last=byId[S.last],slides=last&&S.lastView==='slides'&&coverage(last.id);
  const position=slides?S.pos['slides:'+last.id]:null;
@@ -122,7 +151,7 @@ function subject(i){
  const a=inSub(i),n=a.filter(completed).length;
  return crumb(subjects[i][0])+`<div class="intro" ${color(i)}><div class="grow"><h1>${subjects[i][0]}</h1>
  ${meta(n+' of '+a.length+' complete',qCount(i)+' questions')}
- <div class="pair">${A('quiz/'+i+'/practice',I('quiz')+' Practice','btn primary')+A('quiz/'+i+'/exam',I('clock')+' Exam')+A('cards/'+i,I('cards')+' Cards')+A('written/'+i,'Problems')}</div></div>${cover(i)}</div>
+ <div class="pair">${A('quiz/'+i+'/practice',I('quiz')+' Practice','btn primary')+A('quiz/'+i+'/exam',I('clock')+' Exam')+A('cards/'+i,I('cards')+' Cards')+A('written/'+i,'Problems')+(i==1?A('practical','العملي · SQL','btn soft'):'')}</div></div>${cover(i)}</div>
  ${head('Lessons',menu())}<div class="rows">${a.map(l=>row(l)).join('')}
  ${i==2?'<div class="row muted">'+I('clock')+'<div class="grow"><h3>Final lecture</h3></div>'+tag('Coming soon')+'</div>':''}</div>`+resources(i)
 }
@@ -418,6 +447,7 @@ function search(){
  }
  if(term)for(const [id,t,b] of extras)if(normalize(t+' '+b).includes(term))a.push(A(guides[id]?'extra/'+id:'quiz/1/'+id,t,''));
  if(term)for(const r of allResources())if(normalize(r.title+' '+(r.titleAr||'')+' '+r.summary).includes(term))a.push(A('resource/'+r.id,esc(r.title)+'<small>'+subjects[r.course][0]+' · '+esc(r.kind)+'</small>',''));
+ if(term&&normalize('عملي الداتا بيز database practical sql').includes(term))a.push(A('practical','<span dir="rtl" lang="ar">عملي الداتا بيز</span><small>Database practical · SQL playground</small>',''));
  if(term)for(const l of topics){const d=deckOf(l.id);if(!d)continue;const sl=d.slides.find(x=>normalize(x.title+' '+x.goal+' '+x.explain).includes(term));if(sl)a.push(A('slides/'+l.id+'/'+(sl.n-1),esc(l.title)+'<small>Slide '+sl.n+' · '+esc(sl.title)+'</small>',''))}
  $('#matches').innerHTML=a.join('')||'<p class="spaced">Try a shorter term in English or Arabic.</p>'
 }
@@ -471,6 +501,33 @@ function lazyLoad(i){
   if(location.hash!==hash)return;
   main.innerHTML=crumb(subjects[i][0])+'<div class="row muted">'+I('clock')+'<div class="grow"><h3>Could not load this subject</h3><p class="muted">Check your connection and try again. <span dir="rtl" lang="ar">التحميل فشل، اتأكد من النت وحاول تاني</span></p></div><div class="pair"><button class="btn primary" onclick="render()">Retry</button></div></div>'});
 }
+let practicalLoading=false;
+function practicalPage(sub){
+ if(!practicalOpen()){
+  main.innerHTML=crumb('Database Systems')+`<section class="panel empty practicalLocked">
+  <div class="eyebrow">Database · Practical</div>
+  <h1 dir="rtl" lang="ar">العملي خلص</h1>
+  <p dir="rtl" lang="ar">قسم عملي الداتا بيز كان متاح لمدة يومين وخلصت مدته. بالتوفيق في الامتحان يا بطل — ولو عايز تراجع، شرح المادة والمسائل لسه موجودين.</p>
+  <div class="pair spaced">${A('subject/1','Database Systems','btn primary')+A('home','كل المواد')}</div></section>`;
+  return;
+ }
+ if(typeof Practical!=='undefined'){Practical.render(main,sub,{});return}
+ if(practicalLoading)return;
+ practicalLoading=true;
+ main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">بنجهّز العملي…</h3><p class="muted" dir="rtl" lang="ar">بنحمّل المسائل ومحرر SQL، ثواني</p></div>'+tag('Loading')+'</div>';
+ const script=document.createElement('script');
+ script.src='practical.js?v=6e7328f1';
+ script.onload=()=>{practicalLoading=false;if(location.hash.startsWith('#practical'))render()};
+ script.onerror=()=>{practicalLoading=false;
+  main.innerHTML=crumb('Database Systems')+'<div class="row muted">'+I('clock')+'<div class="grow"><h3 dir="rtl" lang="ar">التحميل فشل</h3><p class="muted" dir="rtl" lang="ar">اتأكد من النت وحاول تاني</p></div><div class="pair"><button class="btn primary" onclick="render()">Retry</button></div></div>'};
+ document.head.appendChild(script);
+}
+function notFound(){
+ return crumb('Not found')+`<section class="panel empty"><div class="eyebrow">404</div>
+ <h1 dir="rtl" lang="ar">الصفحة دي مش موجودة</h1>
+ <p class="muted">The link may be old or mistyped.</p>
+ <div class="pair spaced">${A('home','Browse courses','btn primary')+A('quiz/all/practice','Practice')}</div></section>`
+}
 function render(){
  clearInterval(clock);dialog.close();
  let [route,k,t]=location.hash.slice(1).split('/');route=route||'home';sub=(byId[k]||/^[0-5]$/.test(k))?k:'all';
@@ -479,10 +536,13 @@ function render(){
  }
  readerId='';lastIndex=-1;
  let active=['lesson','subject','extra','slides','resource'].includes(route)?'home':route==='written'?'quiz':route;
- $('#nav').innerHTML=['Courses','Practice','Flashcards','Saved','Progress'].map((name,i)=>{let s=['home','quiz','cards','saved','progress'][i];return A(s,name,active==s?'active':'')}).join('');
+ $('#nav').innerHTML=['Courses','Practice','العملي','Flashcards','Saved','Progress'].map((name,i)=>{
+  let s=['home','quiz','practical','cards','saved','progress'][i];
+  let label=name==='العملي'?'<span dir="rtl" lang="ar">العملي</span><span class="navBadge" dir="rtl" lang="ar">'+(practicalOpen()?'<span data-practical-countdown>'+practicalCountdownText()+'</span>':'انتهت')+'</span>':name;
+  return A(s,label,active==s?'active':'')}).join('');
  bar();scrollTo(0,0);
  document.documentElement.style.setProperty('--size',(S.size||17)+'px');
- document.title='شرح · '+(byId[k]?.title||subjects[k]?.[0]||({saved:'Saved',quiz:'Practice',cards:'Flashcards',written:'Problems',progress:'Progress'})[route]||'Semester One');
+ document.title='شرح · '+(byId[k]?.title||subjects[k]?.[0]||({saved:'Saved',quiz:'Practice',cards:'Flashcards',written:'Problems',progress:'Progress',practical:'عملي الداتا بيز'})[route]||'Semester One');
  if(route==='subject'&&subjects[k])main.innerHTML=subject(k);
  else if(route==='lesson'&&byId[k]){
  let dest=t==='resume'?(S.pos['lesson:'+k]??S.pos[k]):Number(t);
@@ -509,13 +569,20 @@ function render(){
  else if(route==='progress')main.innerHTML=progress();
  else if(route==='cards')flash(true);
  else if(route==='written')main.innerHTML=written();
+ else if(route==='practical')practicalPage(k);
  else if(route==='extra'&&guides[k])main.innerHTML=extra(k);
  else if(route==='quiz'){
  mode=t==='exam'?'exam':'practice';source=['wrong','1_6','1_7'].includes(t)?t:'all';count=byId[k]?'all':'10';refreshQ();
  if(sessionStorage.getItem('sharhQuizEN'))main.insertAdjacentHTML('afterbegin',wrap('<div class="line">Unfinished session'+B('resumeQuiz()','Resume','primary')+B("sessionStorage.removeItem(\'sharhQuizEN\');refreshQ()",'Dismiss')+'</div>','spaced'))
- }else main.innerHTML=home();
+ }else if(route==='home')main.innerHTML=home();
+ else main.innerHTML=notFound();
  if(typeof vizInit!=='undefined')vizInit()
 }
 function resumeQuiz(){run=JSON.parse(sessionStorage.getItem('sharhQuizEN'));({sub,mode,source}=run);showQ()}
+const _origHome=home;home=()=>practicalBanner()+_origHome();
+if(S.dark==null)S.dark=false; // first visit is always light; only a saved choice turns dark on
 window.onhashchange=render;render()
 
+
+// Theme toggle extras: pressed state + spin animation.
+;(()=>{const b=$('#theme');const sync=()=>b.setAttribute('aria-pressed',String(document.documentElement.classList.contains('dark')));sync();b.addEventListener('click',()=>{sync();b.classList.remove('themeSpin');void b.offsetWidth;b.classList.add('themeSpin')})})();
